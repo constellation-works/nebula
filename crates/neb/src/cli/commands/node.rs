@@ -14,20 +14,34 @@ use nebula_core::{Corpus, EdgeType, NewNode, Status, graph};
 use std::process::ExitCode;
 
 /// `neb new`.
-pub(in crate::cli) fn new(
-    cx: Invocation<'_>,
-    title: String,
-    body: Option<String>,
-    parents: Vec<String>,
-    reopens: Option<String>,
-    contradicts: Vec<String>,
-    kill: Option<String>,
-    tags: Vec<String>,
-    id: Option<String>,
-    by: Option<String>,
-    task: Option<String>,
-    run: Option<String>,
-) -> Outcome {
+pub(in crate::cli) struct NewArgs {
+    pub(in crate::cli) title: String,
+    pub(in crate::cli) body: Option<String>,
+    pub(in crate::cli) parents: Vec<String>,
+    pub(in crate::cli) reopens: Option<String>,
+    pub(in crate::cli) contradicts: Vec<String>,
+    pub(in crate::cli) kill: Option<String>,
+    pub(in crate::cli) tags: Vec<String>,
+    pub(in crate::cli) id: Option<String>,
+    pub(in crate::cli) by: Option<String>,
+    pub(in crate::cli) task: Option<String>,
+    pub(in crate::cli) run: Option<String>,
+}
+
+pub(in crate::cli) fn new(cx: Invocation<'_>, args: NewArgs) -> Outcome {
+    let NewArgs {
+        title,
+        body,
+        parents,
+        reopens,
+        contradicts,
+        kill,
+        tags,
+        id,
+        by,
+        task,
+        run,
+    } = args;
     let Invocation {
         locations,
         root,

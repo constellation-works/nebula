@@ -90,19 +90,32 @@ pub(in crate::cli) fn inbox(cx: Invocation<'_>, limit: Option<usize>) -> Outcome
 }
 
 /// `neb promote`.
-pub(in crate::cli) fn promote(
-    cx: Invocation<'_>,
-    entry: String,
-    quiet: bool,
-    title: Option<String>,
-    body: Option<String>,
-    parents: Vec<String>,
-    tags: Vec<String>,
-    id: Option<String>,
-    by: Option<String>,
-    task: Option<String>,
-    run: Option<String>,
-) -> Outcome {
+pub(in crate::cli) struct PromoteArgs {
+    pub(in crate::cli) entry: String,
+    pub(in crate::cli) quiet: bool,
+    pub(in crate::cli) title: Option<String>,
+    pub(in crate::cli) body: Option<String>,
+    pub(in crate::cli) parents: Vec<String>,
+    pub(in crate::cli) tags: Vec<String>,
+    pub(in crate::cli) id: Option<String>,
+    pub(in crate::cli) by: Option<String>,
+    pub(in crate::cli) task: Option<String>,
+    pub(in crate::cli) run: Option<String>,
+}
+
+pub(in crate::cli) fn promote(cx: Invocation<'_>, args: PromoteArgs) -> Outcome {
+    let PromoteArgs {
+        entry,
+        quiet,
+        title,
+        body,
+        parents,
+        tags,
+        id,
+        by,
+        task,
+        run,
+    } = args;
     let Invocation {
         locations,
         root,

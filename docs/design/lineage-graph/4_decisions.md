@@ -904,3 +904,37 @@ import them. Scope: the three `neb` files and `AppState::new` only. Reverses
 if a composition unit is ever split out of `neb`, or a second surface needs
 the same resolution: the reads move down with it, and core keeps taking
 values.
+
+
+## Verb-first CLI keeps shared rendering and section handlers
+
+This departs from STD-02@11 §R48 and §R49. At base `027aa273`,
+`Command` has 28 top-level variants and no per-command files under
+`src/output/`: output is shared between `src/output.rs`, its `terminal`
+module, and seven files in `src/render/` (including `mod.rs`). Payloads,
+reports, tables and notices are shared across commands; for example node
+views and suggestions appear in both creation and promotion. Splitting those
+into 28 command files would duplicate or scatter the shared formatting and
+its stream/error handling. The cost is that a reader tracing one command's
+output must follow its handler into the shared renderer. Scope: the existing
+28 top-level commands and their shared output. Revisit when a command gains
+a distinct output contract that can be isolated without duplicating shared
+rendering, or when the CLI's output layer is redesigned.
+
+The command grammar is verb-first as decided above. `config` is the only
+clap noun with subcommands, with two variants, both declared in `cli/args.rs`
+instead of `command/config.rs`; no noun has four or more clap verbs. The
+28 top-level variants' arguments remain together in `args.rs`, while their
+handlers live in six files grouped by the help sections under
+`cli/commands/`. This keeps the clap tree and the lifecycle-oriented help
+sections easy to inspect together and preserves the existing public grammar.
+The cost is that command arguments, dispatch and handlers are in separate
+places, and section files can grow. Scope: those 28 commands and the
+two-variant `config` noun. Revisit if a noun reaches four clap verbs or a
+section becomes hard to navigate; split by noun and verb at that point.
+
+STD-02@11 §R51 is enforced by the workspace Clippy gate with its default
+seven-parameter threshold and `-D warnings`. The three formerly exempt
+handlers (`new`, `promote`, `cite`) now take named argument structs. The
+workspace Clippy pass reports zero remaining offenders; no count deviation
+is needed.
