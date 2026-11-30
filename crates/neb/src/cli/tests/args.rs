@@ -1,6 +1,6 @@
 //! Unit tests for `cli/args.rs`.
 
-use super::parse_cli;
+use super::cli::parse_cli;
 use crate::cli::args::{Cli, Command, EdgeKindArg, MIN_COUNT, MIN_DAYS, StatusArg};
 use clap::{CommandFactory, ValueEnum};
 use nebula_core::{EdgeType, Status};
