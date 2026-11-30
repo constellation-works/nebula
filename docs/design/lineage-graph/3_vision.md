@@ -1,7 +1,8 @@
 ---
 title: Lineage Graph — Vision
 owner: claude
-last_updated: 2026-09-12
+created_date: 2026-09-06
+updated_date: 2026-09-12
 last_validated: 2026-09-25
 status: Draft
 feature: lineage-graph
