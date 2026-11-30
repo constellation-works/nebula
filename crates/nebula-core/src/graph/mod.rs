@@ -1,3 +1,4 @@
+//! Builds and queries the lineage graph; imports error, id, model, reference, stamp, store.
 //! The graph and the queries over it: trace, impact, open, review, export,
 //! near, plus the two listings the CLI and the desktop both need.
 //!

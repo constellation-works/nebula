@@ -1,3 +1,4 @@
+//! Coordinates corpus and machine settings locks; imports error, fs, `lock_holder`.
 //! The advisory write lock that keeps three writers off one corpus.
 //!
 //! Three processes share one corpus: the CLI a human types at, an agent

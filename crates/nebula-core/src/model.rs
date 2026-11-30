@@ -1,3 +1,4 @@
+//! Defines and serializes the node schema; imports config, error, fs, id, reference.
 //! The node schema.
 //!
 //! One markdown file per node, YAML frontmatter plus prose. Everything about a

@@ -1,3 +1,4 @@
+//! Renders core results for the terminal; imports cli, output.
 //! Terminal output: everything that turns a core type into text.
 //!
 //! Colour comes from the output layer's one gate, decided per stream, so

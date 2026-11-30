@@ -1,3 +1,4 @@
+//! Composes the desktop application; imports commands, error, settings, shortcut, state, tray.
 #![deny(clippy::print_stderr, clippy::print_stdout)]
 #![cfg_attr(test, allow(clippy::expect_used, clippy::unwrap_used))]
 

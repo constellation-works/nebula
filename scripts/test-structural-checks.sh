@@ -75,6 +75,34 @@ check_dependency_fixture "compact inherited allowed alias" \
   'alias = {package = "serde", version = "1"}' \
   'alias = {workspace=true}' success
 
+# A real workspace fixture proves the map gate rejects an omitted module row.
+architecture_fixture="$work/architecture-fixture"
+mkdir -p "$architecture_fixture/scripts" "$architecture_fixture/src"
+cp "$repo_root/scripts/check-architecture-map.sh" "$architecture_fixture/scripts/"
+cat >"$architecture_fixture/Cargo.toml" <<'EOF'
+[package]
+name = "map-fixture"
+version = "0.1.0"
+edition = "2021"
+[workspace]
+EOF
+printf '%s\n' '//! Fixture crate; imports no sibling modules.' >"$architecture_fixture/src/lib.rs"
+printf '%s\n' '//! An omitted module; imports no sibling modules.' >"$architecture_fixture/src/omitted.rs"
+cat >"$architecture_fixture/ARCHITECTURE.md" <<'EOF'
+# Architecture
+## `map-fixture`
+```text
+lib.rs  Fixture crate; imports no sibling modules.
+```
+EOF
+if output=$(/bin/bash "$architecture_fixture/scripts/check-architecture-map.sh" 2>&1); then
+  echo "structural-checks: architecture map unexpectedly accepted a missing module row" >&2
+  exit 1
+elif [[ "$output" != *'does not name module `omitted`'* ]]; then
+  echo "structural-checks: architecture map failed without naming omitted module: $output" >&2
+  exit 1
+fi
+
 tools=(dirname awk basename find sort wc head sed grep python3 cargo)
 
 make_tool_path() {

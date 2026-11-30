@@ -1,3 +1,4 @@
+//! Creates and validates corpus and node identifiers; imports error, stamp.
 //! Ids: the corpus id, node ids derived from a title or a raw capture, and
 //! the two rules an id is held to, [`is_slug`] for a new one and
 //! [`is_path_safe_id`] for every one that becomes a path.

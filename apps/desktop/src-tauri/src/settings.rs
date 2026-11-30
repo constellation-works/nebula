@@ -1,3 +1,4 @@
+//! Persists desktop settings; imports no sibling modules.
 //! The capture shortcut persisted in the app config directory. Launch at
 //! login is persisted by the operating system through the autostart plugin.
 //!

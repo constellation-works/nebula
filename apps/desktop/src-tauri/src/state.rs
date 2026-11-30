@@ -1,3 +1,4 @@
+//! Holds desktop application state; imports error, session, settings.
 //! What the app holds between commands.
 
 #![expect(

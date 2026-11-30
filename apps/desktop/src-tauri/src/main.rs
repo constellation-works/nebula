@@ -1,3 +1,4 @@
+//! Starts the desktop application; imports no sibling modules.
 //! Starts the Nebula desktop application.
 
 #![deny(clippy::print_stderr, clippy::print_stdout)]

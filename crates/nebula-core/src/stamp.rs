@@ -1,3 +1,4 @@
+//! Formats and parses dates and inbox stamps; imports no sibling modules.
 //! Dates and inbox stamps: today's date, the stamp a capture is taken at,
 //! and how a stamp in either of the forms an inbox line holds is read back.
 

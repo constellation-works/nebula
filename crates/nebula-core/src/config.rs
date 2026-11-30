@@ -1,3 +1,4 @@
+//! Defines and reads corpus configuration; imports error, fs, locations, reference.
 //! Corpus configuration.
 //!
 //! `config.yaml` at the corpus root holds which schema the files follow, a

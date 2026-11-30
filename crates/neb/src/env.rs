@@ -1,3 +1,4 @@
+//! Resolves surface environment inputs and describes them; imports output.
 //! Central registry of environment variables read by `neb` and `nebula-core`,
 //! and generator for the environment-variable table in `README.md` (STD-01 §R25).
 

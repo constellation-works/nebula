@@ -1,3 +1,4 @@
+//! Describes settled inbox entries; imports no sibling modules.
 //! What became of a settled inbox entry, as a value.
 //!
 //! A leaf below both `store` (which reads and writes the struck-through

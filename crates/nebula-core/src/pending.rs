@@ -1,3 +1,4 @@
+//! Records and recovers interrupted multi-file writes; imports error, fs, store.
 //! The pending-write record: how a write that spans two files survives a
 //! crash between them.
 //!

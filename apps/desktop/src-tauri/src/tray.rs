@@ -1,3 +1,4 @@
+//! Manages the menu bar and its actions; imports error, session, shortcut, state.
 //! The menu-bar item: the unsettled inbox count and app actions.
 
 use crate::error::DesktopError;

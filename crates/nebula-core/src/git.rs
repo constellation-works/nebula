@@ -1,3 +1,4 @@
+//! Supervises git subprocesses; imports error, fs, locations.
 //! The one way nebula runs git.
 //!
 //! Every git child goes through [`run_git`], because each one can stall on

@@ -1,3 +1,4 @@
+//! Defines typed core errors; imports fs, `lock_holder`, model, reference, settlement.
 // size: the Error enum is one cohesive item, a documented variant per failure (STD-02 §R3)
 
 //! The one error type the library returns.

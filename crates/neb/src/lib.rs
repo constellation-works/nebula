@@ -1,3 +1,4 @@
+//! Provides the command-line interface over the core corpus; imports cli.
 #![deny(clippy::print_stderr, clippy::print_stdout)]
 #![cfg_attr(test, allow(clippy::expect_used, clippy::unwrap_used))]
 

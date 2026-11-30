@@ -1,3 +1,4 @@
+//! Manages the capture shortcut and window; imports settings, state.
 //! The global shortcut and the capture window it toggles.
 
 use crate::fail_open;

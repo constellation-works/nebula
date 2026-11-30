@@ -1,3 +1,4 @@
+//! Migrates corpus schemas; imports config, error, fs, git, id, locations, lock, model, store.
 //! Bring a corpus forward to this build's schema.
 //!
 //! The steps are an ordered, append-only registry, `MIGRATIONS`, applied

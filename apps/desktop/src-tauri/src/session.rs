@@ -1,3 +1,4 @@
+//! Connects desktop operations to the core corpus; imports error.
 //! The corpus as the desktop reads it.
 //!
 //! One thin function per command, each one core operation: a write is one

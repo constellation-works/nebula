@@ -1,3 +1,4 @@
+//! Resolves paths from surface-supplied inputs; imports error, fs, git, store.
 //! Where things are on this machine, as a surface resolved them.
 //!
 //! Core never reads the process environment or asks the OS for the working

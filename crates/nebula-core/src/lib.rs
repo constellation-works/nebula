@@ -1,3 +1,4 @@
+//! Provides the shared corpus and lineage library; imports check, config, error, fs, git, graph, locations, lock, `lock_holder`, migrate, model, ops, reference, settlement, store, triage, verb.
 #![deny(clippy::print_stderr, clippy::print_stdout)]
 #![cfg_attr(test, allow(clippy::expect_used, clippy::unwrap_used))]
 

@@ -1,3 +1,4 @@
+//! Defines and resolves reference vocabulary; imports error, fs.
 //! The reference vocabulary: what a reference's kind and URI may be, and
 //! where an Observatory record resolves on this machine.
 //!
