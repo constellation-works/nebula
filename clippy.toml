@@ -42,9 +42,9 @@ disallowed-methods = [
     { path = "std::env::set_var", reason = "pass resolved inputs through nebula_core::Locations or configure a child with Command::env" },
     { path = "std::env::remove_var", reason = "pass resolved inputs through nebula_core::Locations or configure a child with Command::env_remove" },
 
-    { path = "std::process::Command::output", reason = "use crate::git::run_git for Git or use a supervised adapter with a deadline, process group and capped output" },
-    { path = "std::process::Command::status", reason = "use crate::git::run_git for Git or use a supervised adapter with a deadline, process group and capped output" },
-    { path = "std::process::Command::spawn", reason = "use crate::git::run_git for Git or use a supervised adapter with a deadline, process group and capped output" },
+    { path = "std::process::Command::output", reason = "run Git as a cw_git::Call through crate::git (the cw-git kit edge), or use a supervised adapter with a deadline, process group and capped output" },
+    { path = "std::process::Command::status", reason = "run Git as a cw_git::Call through crate::git (the cw-git kit edge), or use a supervised adapter with a deadline, process group and capped output" },
+    { path = "std::process::Command::spawn", reason = "run Git as a cw_git::Call through crate::git (the cw-git kit edge), or use a supervised adapter with a deadline, process group and capped output" },
 
     # STD-02 §R15: the CLI's output layer owns the standard streams. print!,
     # eprint! and dbg! are denied by the workspace lints (clippy::print_stdout,

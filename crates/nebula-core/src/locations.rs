@@ -69,7 +69,7 @@ pub const OBSERVATORY_ROOT_ENV: &str = "OBSERVATORY_ROOT";
 /// Overridden flag: none.
 pub const XDG_STATE_HOME_ENV: &str = "XDG_STATE_HOME";
 
-/// Colon-separated directories where `git` repository discovery stops, applied both to `neb`'s repository check and passed to supervised `git` child processes.
+/// Colon-separated directories where `git` repository discovery stops, applied both to `neb`'s repository check and, as the nearest of them above the corpus, to supervised `git` child processes.
 ///
 /// Meaning: stops parent `.git` discovery at matching ancestors.
 /// Default: unset (no discovery ceiling).
@@ -200,6 +200,52 @@ pub struct Locations {
     pub orbit_task_id: Option<OsString>,
     /// The optional, validated read-only switch.
     pub nebula_read_only: Option<OsString>,
+    /// The whole process environment, for the operator-trusted children core
+    /// runs: git, which takes the user's identity, signing, hooks and
+    /// helpers from it. Empty unless the surface captured it
+    /// ([`Self::from_environment`]).
+    pub environment: Environment,
+}
+
+/// A process environment as a surface captured it, handed whole to the git
+/// children core runs on the operator's behalf. Its values are the
+/// operator's, credentials included, so its `Debug` names how many there
+/// are and nothing else (STD-05).
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct Environment(Vec<(OsString, OsString)>);
+
+impl Environment {
+    /// The environment `vars`, in order. A name given twice keeps its last
+    /// value, as a process environment would.
+    pub fn new(vars: impl IntoIterator<Item = (OsString, OsString)>) -> Self {
+        let mut kept: Vec<(OsString, OsString)> = Vec::new();
+        for (name, value) in vars {
+            match kept.iter_mut().find(|(kept, _)| *kept == name) {
+                Some(entry) => entry.1 = value,
+                None => kept.push((name, value)),
+            }
+        }
+        Self(kept)
+    }
+
+    /// The value of `name`, if it is set.
+    pub fn get(&self, name: &str) -> Option<&OsString> {
+        self.0
+            .iter()
+            .find(|(kept, _)| kept == name)
+            .map(|(_, value)| value)
+    }
+
+    /// Every variable, for a child's environment.
+    pub(crate) fn vars(&self) -> impl Iterator<Item = (OsString, OsString)> + '_ {
+        self.0.iter().cloned()
+    }
+}
+
+impl std::fmt::Debug for Environment {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Environment({} variables)", self.0.len())
+    }
 }
 
 impl Locations {
@@ -225,6 +271,23 @@ impl Locations {
             orbit_run_id: read(ORBIT_RUN_ID_ENV),
             orbit_task_id: read(ORBIT_TASK_ID_ENV),
             nebula_read_only: read(NEBULA_READ_ONLY_ENV),
+            environment: Environment::default(),
+        }
+    }
+
+    /// Build the value from a whole process environment `vars` and the
+    /// working directory `cwd`: what [`Self::from_reader`] reads, from this
+    /// one snapshot, and the snapshot itself as [`Self::environment`], for
+    /// git. This is what a surface passes its own environment to; a value
+    /// from [`Self::from_reader`] runs git with no environment at all.
+    pub fn from_environment(
+        vars: impl IntoIterator<Item = (OsString, OsString)>,
+        cwd: Option<PathBuf>,
+    ) -> Self {
+        let environment = Environment::new(vars);
+        Self {
+            environment: environment.clone(),
+            ..Self::from_reader(|name| environment.get(name).cloned(), cwd)
         }
     }
 
@@ -345,6 +408,7 @@ impl Locations {
         GitAt {
             root,
             ceilings: self.git_ceiling_directories.as_deref(),
+            environment: &self.environment,
         }
     }
 

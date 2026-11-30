@@ -1,14 +1,15 @@
 //! The commit that follows a write when `config.yaml` asks for one, the
 //! corpus `.gitignore` that keeps runtime files out of it, and the git calls
-//! the store makes, all through the one supervised runner.
+//! the store makes, each a `cw_git::Call` through the one runner.
 
 use super::Corpus;
 use crate::config;
 use crate::error::{Error, Result};
 use crate::fs_impl::{Links, metadata, read_regular_bytes, write_private_atomic};
-use crate::git::{self, GitAt, GitOutput};
+use crate::git::{self, GitAt};
 use crate::lock::LOCK_FILE;
 use crate::pending::PENDING_FILE;
+use cw_git::{Call, Reply};
 use serde::Serialize;
 use std::path::Path;
 
@@ -47,10 +48,10 @@ impl Corpus {
         if paths.is_empty() {
             return Ok(CommitOutcome::NothingToCommit);
         }
-        let mut add = vec!["add", "-A", "--"];
-        add.extend(&paths);
-        add.extend(NEVER_STAGED);
-        git_ok(at, &add)?;
+        git(at, "add", |call| {
+            let call = paths.iter().fold(call.flag("-A"), Call::path);
+            NEVER_STAGED.into_iter().fold(call, Call::pathspec)
+        })?;
         let changed = staged_paths(at, &paths)?;
         if changed.is_empty() {
             // The write changed nothing git can see.
@@ -62,10 +63,16 @@ impl Corpus {
         };
         // `--only` commits the named paths and nothing else the index holds,
         // so work someone else stages meanwhile stays staged and theirs.
-        let mut commit = vec!["commit", "-q", "-m", &message, "--only", "--"];
-        commit.extend(&changed);
-        git_ok(at, &commit)?;
-        let hash = git_ok(at, &["rev-parse", "HEAD"])?.trim().to_string();
+        git(at, "commit", |call| {
+            let call = call.flag("-q").value("-m", &message).flag("--only");
+            changed.iter().fold(call, Call::path)
+        })?;
+        let head = git::rev(at.root, "rev-parse", "HEAD")?;
+        let hash = git::at(at)
+            .commit(&head)
+            .map_err(|e| git::error(at.root, "rev-parse", e))?
+            .as_str()
+            .to_string();
         Ok(CommitOutcome::Committed(Committed { hash, message }))
     }
 }
@@ -121,11 +128,15 @@ fn commit_pathspec(root: &Path) -> Vec<&'static str> {
 /// otherwise record nothing, forever, without a word. A private repository at
 /// the corpus root is the fix.
 fn refuse_ignored_corpus(at: GitAt<'_>) -> Result<()> {
-    let ignored = git(at, &["check-ignore", "-q", "--", "nodes"])?;
-    match ignored.status.code() {
-        Some(0) => Err(Error::CorpusIgnored(at.root.to_path_buf())),
-        Some(1) => Ok(()),
-        _ => Err(git_failed(at.root, "check-ignore", &ignored.stderr.text())),
+    // A source-written pathspec, not a literal one: `check-ignore` refuses
+    // the `literal` magic, and `nodes` holds none to interpret.
+    let ignored = git(at, "check-ignore", |call| {
+        call.flag("-q").pathspec("nodes").exits(&[0, 1])
+    })?;
+    if ignored.code == 0 {
+        Err(Error::CorpusIgnored(at.root.to_path_buf()))
+    } else {
+        Ok(())
     }
 }
 
@@ -141,11 +152,14 @@ fn refuse_ignored_corpus(at: GitAt<'_>) -> Result<()> {
 fn staged_paths<'a>(at: GitAt<'_>, pathspec: &[&'a str]) -> Result<Vec<&'a str>> {
     let mut staged = Vec::new();
     for &path in pathspec {
-        let diff = git(at, &["diff", "--cached", "--quiet", "--", path])?;
-        match diff.status.code() {
-            Some(0) => {}
-            Some(1) => staged.push(path),
-            _ => return Err(git_failed(at.root, "diff", &diff.stderr.text())),
+        let diff = git(at, "diff", |call| {
+            call.flag("--cached")
+                .flag("--quiet")
+                .path(path)
+                .exits(&[0, 1])
+        })?;
+        if diff.code == 1 {
+            staged.push(path);
         }
     }
     Ok(staged)
@@ -243,32 +257,31 @@ pub(crate) fn with_runtime_ignores(mut contents: Vec<u8>) -> Vec<u8> {
     contents
 }
 
-/// Run git at the corpus root, through the one supervised runner. Git not
-/// starting, running out of time or being stopped is what this reports;
-/// whether the command succeeded is the caller's to judge, since a non-zero
-/// exit is an answer for some of them.
-pub(crate) fn git(at: GitAt<'_>, args: &[&str]) -> Result<GitOutput> {
-    git::run_git(at, args)
-        .map_err(|e| e.into_error(at.root, args.first().copied().unwrap_or("git")))
+/// Run one git call at the corpus root, through the one runner: `build`
+/// is given [`git::call`] for `subcommand`, with nebula's deadline and
+/// stdout cap, and returns the call to run. The reply carries an exit code
+/// the call accepts; any other exit, git not starting, running out of time,
+/// saying more than its cap or being stopped is [`Error::Git`] or
+/// [`Error::GitTimedOut`] about `subcommand`.
+pub(crate) fn git(
+    at: GitAt<'_>,
+    subcommand: &'static str,
+    build: impl FnOnce(Call) -> Call,
+) -> Result<Reply> {
+    let call = build(git::call(subcommand));
+    git::at(at)
+        .run(&call)
+        .map_err(|e| git::error(at.root, subcommand, e))
 }
 
-/// Run git at the corpus root and require it to succeed; all of stdout as
-/// text.
-pub(super) fn git_ok(at: GitAt<'_>, args: &[&str]) -> Result<String> {
-    let context = args.first().copied().unwrap_or("git");
-    let out = git(at, args)?;
-    if !out.status.success() {
-        return Err(git_failed(at.root, context, &out.stderr.text()));
-    }
-    Ok(String::from_utf8_lossy(out.stdout_whole(at.root, context)?).into_owned())
-}
-
-pub(crate) fn git_failed(root: &Path, context: &str, stderr: &str) -> Error {
-    Error::Git {
-        root: root.to_path_buf(),
-        context: context.to_string(),
-        stderr: stderr.trim().to_string(),
-    }
+/// [`git`], with all of its stdout as text.
+pub(super) fn git_text(
+    at: GitAt<'_>,
+    subcommand: &'static str,
+    build: impl FnOnce(Call) -> Call,
+) -> Result<String> {
+    let reply = git(at, subcommand, build)?;
+    Ok(String::from_utf8_lossy(&reply.stdout).into_owned())
 }
 
 /// Whether the root is inside a git work tree.
@@ -282,9 +295,6 @@ pub(crate) fn inside_work_tree(at: GitAt<'_>) -> Result<bool> {
     if !git::repository_expected(at) {
         return Ok(false);
     }
-    let out = git(at, &["rev-parse", "--is-inside-work-tree"])?;
-    if !out.status.success() {
-        return Err(git_failed(at.root, "rev-parse", &out.stderr.text()));
-    }
-    Ok(String::from_utf8_lossy(out.stdout_whole(at.root, "rev-parse")?).trim() == "true")
+    let out = git_text(at, "rev-parse", |call| call.flag("--is-inside-work-tree"))?;
+    Ok(out.trim() == "true")
 }

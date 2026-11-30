@@ -26,8 +26,7 @@ use std::process::ExitCode;
 pub(crate) fn main() -> ExitCode {
     let cli = parse_from(std::env::args_os()).unwrap_or_else(|e| e.exit());
     CorpusLock::label_process(&cli.lock_label());
-    let locations =
-        Locations::from_reader(|name| std::env::var_os(name), std::env::current_dir().ok());
+    let locations = Locations::from_environment(std::env::vars_os(), std::env::current_dir().ok());
     #[cfg(debug_assertions)]
     let _deadline = test_git_deadline();
     let json = cli.json;

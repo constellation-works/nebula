@@ -352,6 +352,10 @@ fn preflight_nodes(root: &Path, staged: &Staged, version: u32) -> Result<()> {
     Ok(())
 }
 
+/// The pathspec that keeps the write lock, [`LOCK_FILE`], out of the
+/// clean-tree check.
+const LOCK_EXCLUDED: &str = ":(exclude).lock";
+
 /// A corpus under git with unrelated uncommitted changes is refused, so the
 /// migration lands as its own commit and the pre-migration state stays
 /// recoverable. Old schemas may resume only proven migration output.
@@ -373,28 +377,16 @@ fn refuse_dirty_tree(
     // content, and it is untracked in a corpus that is its own repository.
     // Without excluding it here the first `neb` write of the day would leave
     // `migrate` refusing for good.
-    let exclude = format!(":(exclude){LOCK_FILE}");
-    let status = store::git(
-        at,
-        &[
-            "status",
-            "--porcelain=v1",
-            "-z",
-            "--untracked-files=all",
-            "--",
-            ".",
-            &exclude,
-        ],
-    )?;
-    if !status.status.success() {
-        return Err(Error::Git {
-            root: root.to_path_buf(),
-            context: "status".to_string(),
-            stderr: status.stderr.text(),
-        });
-    }
-    let dirty = status.stdout_whole(root, "status")?;
-    if status.stdout.is_empty() {
+    debug_assert_eq!(LOCK_EXCLUDED.strip_prefix(":(exclude)"), Some(LOCK_FILE));
+    let status = store::git(at, "status", |call| {
+        call.flag("--porcelain=v1")
+            .flag("-z")
+            .flag("--untracked-files=all")
+            .pathspec(".")
+            .pathspec(LOCK_EXCLUDED)
+    })?;
+    let dirty = status.stdout.as_slice();
+    if dirty.is_empty() {
         return Ok(());
     }
     if let Some((version, config)) = recovery {
@@ -416,7 +408,7 @@ fn verify_interrupted(
 ) -> Result<()> {
     let refuse = || Error::DirtyTree(at.root.to_path_buf());
     // Porcelain paths are repository-relative even when the corpus is nested.
-    let prefix = migration_git(at, &["rev-parse", "--show-prefix"])?;
+    let prefix = store::git(at, "rev-parse", |call| call.flag("--show-prefix"))?.stdout;
     let prefix = prefix.strip_suffix(b"\n").unwrap_or(&prefix);
     let mut paths = Vec::new();
     for entry in dirty.split(|b| *b == 0).filter(|entry| !entry.is_empty()) {
@@ -435,9 +427,13 @@ fn verify_interrupted(
         paths.push(path);
     }
     // Resolve the moving ref once; every historical byte below comes from it.
-    let head = migration_git(at, &["rev-parse", "--verify", "HEAD"])?;
-    let head = std::str::from_utf8(&head).map_err(|_| refuse())?.trim();
-    if committed_file(at, head, config::FILE)?.as_deref() != config.as_deref().map(str::as_bytes) {
+    let repository = crate::git::at(at);
+    let head = repository
+        .commit(&crate::git::rev(at.root, "rev-parse", "HEAD")?)
+        .map_err(|e| crate::git::error(at.root, "rev-parse", e))?;
+    let prefix = std::str::from_utf8(prefix).map_err(|_| refuse())?;
+    let committed_file = |path: &str| committed_file(at, &repository, &head, prefix, path);
+    if committed_file(config::FILE)?.as_deref() != config.as_deref().map(str::as_bytes) {
         return Err(refuse());
     }
     let mut baseline = Staged::read(at.root, config)?;
@@ -454,7 +450,7 @@ fn verify_interrupted(
                 return Err(refuse());
             }
         }
-        let committed = committed_file(at, head, path)?;
+        let committed = committed_file(path)?;
         if *path == store::GITIGNORE_FILE {
             let expected = store::with_runtime_ignores(committed.clone().unwrap_or_default());
             if committed.as_deref() == Some(expected.as_slice()) {
@@ -501,33 +497,34 @@ fn verify_interrupted(
 }
 
 /// Read a regular blob from the pinned snapshot; absence is distinct from a
-/// failed git call. Literal pathspecs and NUL framing handle unusual filenames.
-fn committed_file(at: crate::git::GitAt<'_>, head: &str, path: &str) -> Result<Option<Vec<u8>>> {
-    let literal = format!(":(literal){path}");
-    let tree = migration_git(at, &["ls-tree", "-z", head, "--", &literal])?;
-    if tree.is_empty() {
-        return Ok(None);
-    }
+/// failed git call. The path is literal, and from the top of the repository
+/// once `prefix` (the corpus's place in it) is put before it, so unusual
+/// filenames and a nested corpus read the same file `status` named.
+fn committed_file(
+    at: crate::git::GitAt<'_>,
+    repository: &cw_git::Git,
+    head: &cw_git::ObjectId,
+    prefix: &str,
+    path: &str,
+) -> Result<Option<Vec<u8>>> {
+    use cw_git::EntryKind;
     let refuse = || Error::DirtyTree(at.root.to_path_buf());
-    let end = tree.iter().position(|b| *b == b'\t').ok_or_else(refuse)?;
-    let metadata = std::str::from_utf8(&tree[..end]).map_err(|_| refuse())?;
-    let mut fields = metadata.split_whitespace();
-    if !matches!(fields.next(), Some("100644" | "100755")) || fields.next() != Some("blob") {
+    let entry = match repository.entry(head, &format!("{prefix}{path}")) {
+        Ok(Some(entry)) => entry,
+        Ok(None) => return Ok(None),
+        // A directory, or a mode no migration writes: not its output.
+        Err(cw_git::Error::NotFile { .. } | cw_git::Error::Unreadable { .. }) => {
+            return Err(refuse());
+        }
+        Err(other) => return Err(crate::git::error(at.root, "ls-tree", other)),
+    };
+    if !matches!(entry.kind, EntryKind::File | EntryKind::Executable) {
         return Err(refuse());
     }
-    let oid = fields.next().ok_or_else(refuse)?;
-    migration_git(at, &["cat-file", "blob", oid]).map(Some)
-}
-
-/// Recovery never interprets failed or truncated git output as clean state.
-fn migration_git(at: crate::git::GitAt<'_>, args: &[&str]) -> Result<Vec<u8>> {
-    let out = store::git(at, args)?;
-    if !out.status.success() {
-        return Err(Error::Git {
-            root: at.root.to_path_buf(),
-            context: args[0].to_string(),
-            stderr: out.stderr.text(),
-        });
-    }
-    Ok(out.stdout_whole(at.root, args[0])?.to_vec())
+    // Recovery never interprets failed or truncated git output as clean
+    // state: a blob past the cap is an error, never a short file.
+    let mut blobs = repository
+        .blobs(&[entry.object], crate::git::GIT_OUTPUT_CAP as u64)
+        .map_err(|e| crate::git::error(at.root, "cat-file", e))?;
+    Ok(Some(blobs.pop().unwrap_or_default()))
 }

@@ -50,6 +50,9 @@ EOF
   if [[ "$expected" == banned && "$status" -ne 0 && "$output" == *"must not depend on clap"* ]]; then
     return
   fi
+  if [[ "$expected" == fails:* && "$status" -ne 0 && "$output" == *"${expected#fails:}"* ]]; then
+    return
+  fi
   echo "structural-checks: $label: expected $expected, got exit $status:" >&2
   echo "$output" >&2
   return 1
@@ -74,6 +77,25 @@ check_dependency_fixture "spaced inherited alias" \
 check_dependency_fixture "compact inherited allowed alias" \
   'alias = {package = "serde", version = "1"}' \
   'alias = {workspace=true}' success
+
+# The kit edge: core may name cw-git and no other kit crate, and every kit
+# crate is a git dependency on satellites pinned to one full commit.
+kit_url="https://github.com/constellation-works/satellites"
+kit_rev="7d01b3fc1078cdc02a7b75fc3f2641cfa00d42cb"
+other_rev="99619ff5476e2ac78d5519eb5ac7bba3ca2375c7"
+check_dependency_fixture "pinned kit edge" \
+  "cw-git = { git = \"$kit_url\", rev = \"$kit_rev\" }" \
+  'cw-git = { workspace = true }' success
+check_dependency_fixture "kit crate outside the allowlist" \
+  "cw-fs = { git = \"$kit_url\", rev = \"$kit_rev\" }" \
+  'cw-fs = { workspace = true }' "fails:must not depend on kit crate cw-fs"
+check_dependency_fixture "kit crates on two commits" \
+  "cw-git = { git = \"$kit_url\", rev = \"$kit_rev\" }
+cw-base = { git = \"$kit_url\", rev = \"$other_rev\" }" \
+  'cw-git = { workspace = true }' "fails:like the others"
+check_dependency_fixture "kit crate on a branch" \
+  "cw-git = { git = \"$kit_url\", branch = \"agent-main\" }" \
+  'cw-git = { workspace = true }' "fails:not pinned to a full satellites commit"
 
 # A real workspace fixture proves the map gate rejects an omitted module row.
 architecture_fixture="$work/architecture-fixture"

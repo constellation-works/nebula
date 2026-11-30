@@ -708,7 +708,9 @@ fn real_git() -> PathBuf {
 /// Work someone stages while a `neb` commit is under way cannot ride in it:
 /// the commit names the corpus paths, so it never reads the rest of the
 /// index. A `git` first on `PATH` stages a stranger's file at the last
-/// moment, just before running the real `git commit`.
+/// moment, just before running the real `git commit`: whichever argument
+/// follows `-C` is the repository, and `commit` among the arguments marks
+/// the commit, wherever the runner puts its global options.
 #[cfg(unix)]
 #[test]
 fn work_staged_during_the_commit_is_not_swept_in() {
@@ -724,8 +726,14 @@ fn work_staged_during_the_commit_is_not_swept_in() {
         &format!(
             "#!/bin/sh\n\
              real='{real}'\n\
-             if [ \"$1\" = -C ] && [ \"$3\" = commit ]; then\n\
-             \"$real\" -C \"$2\" add foreign.txt || exit 99\n\
+             dir=; prev=; commit=\n\
+             for arg in \"$@\"; do\n\
+             [ \"$prev\" = -C ] && dir=$arg\n\
+             [ \"$arg\" = commit ] && commit=1\n\
+             prev=$arg\n\
+             done\n\
+             if [ -n \"$dir\" ] && [ -n \"$commit\" ]; then\n\
+             \"$real\" -C \"$dir\" add foreign.txt || exit 99\n\
              fi\n\
              exec \"$real\" \"$@\"\n",
             real = real_git().display()

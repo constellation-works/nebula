@@ -35,3 +35,6 @@
 [sources]
  unknown-registry = "deny"
  unknown-git = "deny"
+ # The cw-kit is a git dependency pinned to one satellites commit until it is
+ # published (Cargo.toml, scripts/check-dependency-direction.sh).
+ allow-git = ["https://github.com/constellation-works/satellites"]

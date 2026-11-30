@@ -130,9 +130,13 @@ fn a_hung_commit_hook_times_out_and_releases_the_lock() {
     );
 }
 
+/// A hook that ignores SIGTERM cannot hold the commit past its deadline and
+/// grace. cw-supervise ends the grace once git itself has exited, which it
+/// does on the SIGTERM while the hook's `sleep` lingers, and then SIGKILLs
+/// the whole group; either way the group is gone and the lock free.
 #[cfg(all(unix, debug_assertions))]
 #[test]
-fn a_hook_that_ignores_sigterm_is_killed_after_the_grace_period() {
+fn a_hook_that_ignores_sigterm_is_killed_by_the_group_sweep() {
     let (dir, corpus, root) = committing_corpus();
     let pgid_file = dir.path().join("hook.pgid");
     // `sleep` inherits the ignored SIGTERM, and holds git's stderr open.
@@ -146,10 +150,6 @@ fn a_hook_that_ignores_sigterm_is_killed_after_the_grace_period() {
 
     assert!(matches!(err, Error::GitTimedOut { .. }), "got {err:?}");
     let grace = nebula_core::GIT_TERMINATION_GRACE;
-    assert!(
-        took >= SHORT + grace,
-        "SIGTERM was ignored, so only SIGKILL after the grace ends it: took {took:?}"
-    );
     assert!(took < SHORT + grace + SLACK, "took {took:?}");
     assert!(group_gone(recorded_group(&pgid_file)));
     assert!(lock_is_free(&root));
@@ -198,21 +198,28 @@ fn oversized_git_stderr_is_truncated_and_marked() {
         panic!("got {err:?}");
     };
     assert_eq!(context, "commit");
-    let cap = nebula_core::GIT_OUTPUT_CAP;
-    let (shown, marker) = stderr
-        .rsplit_once(" … ")
-        .expect("a truncation marker after the text");
-    assert!(shown.len() <= cap, "{} bytes shown", shown.len());
+    assert_eq!(err.code(), "git");
+    // cw-git keeps the first 64 KiB of git's stderr, marker included, and
+    // marks a cut with no byte count.
+    let cap = 64 * 1024;
+    let shown = stderr
+        .strip_suffix("\n[stderr truncated]")
+        .unwrap_or_else(|| panic!("no truncation marker: …{}", tail(stderr)));
+    assert!(!shown.is_empty(), "the head of what the hook said is shown");
     assert!(
         shown.bytes().all(|b| b == b'x'),
         "the head of what the hook said"
     );
-    let hidden: u64 = marker
-        .strip_prefix("[truncated ")
-        .and_then(|rest| rest.strip_suffix(" bytes]"))
-        .and_then(|n| n.parse().ok())
-        .unwrap_or_else(|| panic!("`{marker}` is not the truncation marker"));
-    assert!(hidden >= 5_000_000 - cap as u64, "{hidden}");
-    assert!(stderr.len() <= cap + marker.len() + " … ".len());
+    assert!(stderr.len() <= cap, "{} bytes shown", stderr.len());
     assert!(lock_is_free(&root));
+}
+
+/// The last few characters of `text`, for a failure message.
+#[cfg(unix)]
+fn tail(text: &str) -> &str {
+    let mut start = text.len().saturating_sub(80);
+    while !text.is_char_boundary(start) {
+        start += 1;
+    }
+    &text[start..]
 }

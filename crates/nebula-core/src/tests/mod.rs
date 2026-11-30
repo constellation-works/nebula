@@ -6,7 +6,6 @@
 mod config;
 mod fs;
 mod git;
-mod git_forward;
 mod id;
 mod lock;
 mod model;

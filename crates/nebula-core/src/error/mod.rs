@@ -687,8 +687,8 @@ pub enum Error {
         root: PathBuf,
         /// Which command.
         context: String,
-        /// What git said, cut at [`crate::GIT_OUTPUT_CAP`] with the cut
-        /// marked.
+        /// What git said: its standard error, cut at 64 KiB with the cut
+        /// marked `[stderr truncated]`, or why it gave no answer.
         stderr: String,
     },
 

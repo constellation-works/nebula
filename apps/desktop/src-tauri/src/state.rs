@@ -38,7 +38,7 @@ impl AppState {
     /// command until it is fixed.
     pub fn new() -> Self {
         let locations =
-            Locations::from_reader(|name| std::env::var_os(name), std::env::current_dir().ok());
+            Locations::from_environment(std::env::vars_os(), std::env::current_dir().ok());
         let root = session::resolve_root(&locations);
         Self::with_root(locations, root)
     }

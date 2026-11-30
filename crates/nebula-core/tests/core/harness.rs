@@ -11,7 +11,7 @@ use std::path::Path;
 /// which `support` isolated before any test thread started. The new
 /// resolver tests build theirs by hand instead.
 pub(super) fn process_locations() -> Locations {
-    Locations::from_reader(|name| std::env::var_os(name), std::env::current_dir().ok())
+    Locations::from_environment(std::env::vars_os(), std::env::current_dir().ok())
 }
 
 /// A hand edit of one node's frontmatter: the integration suite cannot call

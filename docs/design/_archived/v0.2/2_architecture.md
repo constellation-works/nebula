@@ -314,13 +314,18 @@ workspace member, and no surface crate: no `clap`, `clap_complete`, `shlex`,
 `tauri*`, `notify`, terminal or log-subscriber crate. `neb` and
 `nebula-desktop` may depend on `nebula-core` and on no other member.
 
+The one kit edge is `nebula-core` ──▶ `cw-git` (the satellites cw-kit, which
+brings `cw-supervise` and `cw-base` with it): core runs every git child
+through it. No other member names a kit crate, and every kit crate is pinned
+to the same satellites commit in the root `Cargo.toml`.
+
 `scripts/check-dependency-direction.sh` checks each member's `Cargo.toml`
 and fails on an edge outside its allowlist, a banned dependency in core,
 or a workspace member with no policy. `clippy.toml` enforces the filesystem,
 process and environment boundaries. Core takes environment and working
 directory inputs from `Locations`, which each surface builds. The shared
-filesystem adapter handles corpus I/O, and the Git supervisor manages Git
-children. Direct adapter access carries a reasoned lint expectation.
+filesystem adapter handles corpus I/O, and `crate::git`, over `cw-git`,
+runs Git children. Direct adapter access carries a reasoned lint expectation.
 CI and `make ci-fast` run both checks. Change this layering and its checks
 in the same commit (STD-02 §R6).
 
