@@ -96,10 +96,12 @@ read-only. With no repository at or above the root they refuse as
 from before the node existed is `no_node_at_revision`.
 
 `neb list --json` is an array of the same `node` objects (no `body`), every
-field present. A closed node carries
-`"closed": { "why": "...", "at": "2026-09-12" }`; an open one `"closed": null`,
-and likewise `null` for no `kill` or `origin` and `[]` for no tags, edges or
-references.
+field present. The `closed` field is present on every node. When closure
+metadata exists the node carries
+`"closed": { "why": "...", "at": "2026-09-12" }`; an open node carries
+`"closed": null`, as does an abandoned node closed without `--why` (the reason
+is optional for `abandoned`). Likewise `null` for no `kill` or `origin` and
+`[]` for no tags, edges or references.
 
 ### Capped lists
 
