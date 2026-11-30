@@ -1,7 +1,8 @@
 ---
 title: v0.2 — Delivery plan
 owner: claude
-last_updated: 2026-11-08
+created_date: 2026-09-12
+updated_date: 2026-11-08
 last_validated: 2026-11-08
 status: Deprecated
 feature: v0.2

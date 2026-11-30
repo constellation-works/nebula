@@ -1,7 +1,8 @@
 ---
 title: Lineage Graph — Overview
 owner: claude
-last_updated: 2026-11-08
+created_date: 2026-09-06
+updated_date: 2026-11-08
 last_validated: 2026-11-08
 status: Accepted
 stage: shipped
