@@ -26,10 +26,12 @@ overrides:
   "minimatch@>=7.0.0 <11.0.1": 11.0.1
   # Companion: glob 10 reads minimatch's internal `.set` shape, which the
   # minimatch 10 rewrite removed, so glob 10 silently matches nothing under
-  # 11. @wdio/config 9 (the only glob 10 consumer, for wdio spec discovery)
-  # only needs `sync(pattern, {cwd, matchBase})`, which glob 13 keeps.
-  # Pin it to the 13.0.6 already resolved via mocha 12.
-  "@wdio/config>glob": 13.0.6
+  # 11. @wdio/config 9 (wdio spec discovery) only needs
+  # `globSync(pattern, {cwd, matchBase})` and mocha 12 asks for glob ^13;
+  # glob 14 keeps both APIs and takes minimatch ^11.
+  # GHSA-3g3m-2fjr-6pw4 (moderate): AbortSignal cancellation bypass in glob
+  # >=9.0.0 <=14.0.1, fixed in 14.0.2. One range override covers both.
+  "glob@>=9.0.0 <14.0.2": 14.0.2
 
 audit:
   ignore:
