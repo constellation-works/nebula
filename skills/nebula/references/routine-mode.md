@@ -26,13 +26,13 @@ generates shell scripts and is not part of a routine corpus review.
 
 `open` is a deprecated alias for `review --short`, kept for existing routines.
 It is a view with only its legacy options, `--tag` and `--json`; it takes no
-`--limit`. For a capped list, run `neb review --short --limit <N>`. Both raise
-hypotheses created at least fourteen days ago with no references, seeds
-untouched for at least ninety days, and inbox captures waiting at least
-fourteen days. Full
-`review` also reports hypotheses untouched for thirty days by default and
-unconfirmed kills; `--since` overrides the stale-hypothesis and untouched-seed
-thresholds.
+`--limit`. For a capped list, run `neb review --short --limit <N>`.
+
+Both `open` and `review --short` raise hypotheses created at least fourteen
+days ago with no references, seeds untouched for at least ninety days, and
+inbox captures waiting at least fourteen days. Full `review` also reports
+hypotheses untouched for thirty days by default and unconfirmed kills;
+`--since` overrides the stale-hypothesis and untouched-seed thresholds.
 
 Proposals go in `nebula-review.md`, attached to the current Orbit task with
 `orbit.task.artifact.put`. Draft it at `$ORBIT_SCRATCH_DIR/nebula-review.md`,
