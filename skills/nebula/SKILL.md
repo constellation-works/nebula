@@ -88,8 +88,10 @@ is the one thing this skill forbids outright.
   `trace`, `impact`, `graph`, `open`, and `review` (including `review
   --short`), plus `tag list`. `open` is a deprecated view that takes only
   `--tag`; a capped quick glance is `review --short --limit <N>`.
-- Every corpus command listed here emits JSON on stdout under `--json`.
-  `completions` generates shell scripts and is not a corpus command.
+- Every corpus command listed here emits JSON on stdout under `--json`,
+  except `review --out <FILE> --json`, which writes the JSON payload to
+  FILE and leaves stdout empty. `completions` generates shell scripts and
+  is not a corpus command.
 - `neb triage` is the human's interactive loop over the inbox, a key per
   entry; it refuses `--json`, so an agent triages with `inbox`, `near`,
   `promote` and `drop` instead.
@@ -172,8 +174,17 @@ Two different questions, kept apart.
 - `neb` refuses rather than warns at the point of action. Each refusal is
   typed and tells you what to do; do not retry the same command.
 - Under `--json` it is one line of JSON on stderr, `{"error", "code", "hint"}`,
-  with exit 1, or exit 2 when the command line itself is wrong (a usage error).
+  with exit 1, or exit 2 when `neb` itself raises a usage error: a line
+  that parses but asks for nothing (such as `near ""`), where `code` is
+  `usage`.
+- When the parser rejects the line before `neb` runs — an unknown flag
+  (such as `list --bogus`), a missing argument, a bad value — stderr is
+  Clap's human prose, not JSON, also exit 2, because `--json` was never
+  parsed.
 - Match on `code` (a `snake_case` name such as `needs_kill`) and act on `hint`.
+  On exit 2 nothing was written either way: when stderr parses as the
+  envelope, handle its `code` as usual; when it is prose, fix the flags
+  and arguments (`--help`) and rerun.
 - The envelope and the exit codes are in
   [verbs-common.md](references/verbs-common.md#refusals-under---json).
 - The rules, which verb enforces each, and the move that resolves it are in
