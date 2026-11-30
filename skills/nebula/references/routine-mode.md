@@ -7,26 +7,11 @@ Contents:
 - [Provenance](#provenance)
 - [Worked transcript](#worked-transcript)
 
-Nobody is watching. An Orbit routine, a cron entry, a sweep — anything that
-runs without a human in the loop is routine mode, and so is any session where
-you are not sure. The rule is absolute: **read the corpus, then propose; never
-mutate the corpus.**
+An Orbit routine, a cron entry, a sweep — anything that runs without a human in the loop is routine mode, and so is any session where you are not sure. The rule is absolute: **read the corpus, then propose; never mutate the corpus.**
 
-Set `NEBULA_READ_ONLY=1` for the routine. The core enforces the rule with
-`read_only` on every write, including `review --out` to an external file,
-and rejects invalid values of that variable.
+Set `NEBULA_READ_ONLY=1` for the routine; the read-only and mutating verb lists are in [SKILL.md](../SKILL.md#the-verbs). Run routine review on stdout without `--out`: the core refuses every write with `read_only`, including `review --out` to an external file.
 
-Allowed read-only corpus commands: `check`, `inbox`, `show`, `log`, `list`,
-`near`, `trace`, `impact`, `graph`, `open`, `review` (with or without
-`--short`, but without `--out`), and `tag list`. Do not use corpus-mutating
-commands, including
-`capture`, `promote`, `drop`, `new`, `edit`, `sharpen`, `status`, `link`,
-`tag`, `note`, `cite`, `migrate`, `config`, or `init`. `completions` only
-generates shell scripts and is not part of a routine corpus review.
-
-`open` is a deprecated alias for `review --short`, kept for existing routines.
-It is a view with only its legacy options, `--tag` and `--json`; it takes no
-`--limit`. For a capped list, run `neb review --short --limit <N>`.
+`open` keeps only its legacy options, `--tag` and `--json`, with no `--limit`; for a capped list, run `neb review --short --limit <N>`.
 
 Both `open` and `review --short` raise hypotheses created at least fourteen
 days ago with no references, seeds untouched for at least ninety days, and
@@ -111,9 +96,7 @@ Rules for the lines:
   value only the human can supply (a kill condition, a reason, a URI).
 - Never propose `refuted`. Refuting asserts a kill condition fired, and that
   is an observation the human makes. Propose `abandoned` and say why.
-- Never run `sharpen --confirm` yourself, in either mode: confirming a kill
-  condition is the human saying they stand behind it.
-  Under an Orbit run the core refuses it with `human_only`.
+- Never run `sharpen --confirm` yourself: the confirmation rule in [SKILL.md](../SKILL.md#provenance-and-authorship) applies in routine mode too, and the core refuses it under an Orbit run (`human_only`).
 - Never propose a new tag without saying `(new tag)` after the reason.
 - Never propose `migrate`, `init`, `config` or anything else touching
   `config.yaml`; if `check` exits non-zero with unreadable files or error
@@ -175,7 +158,4 @@ Orbit run: <run-id>
 - `neb cite tags-beat-domains --uri "..." --kind note --note "Source for the categorical-fields claim" --by agent:nebula-routine` — `review` no-references for a hypothesis created at least fourteen days ago; the v0.1 domain-list drift is the obvious source
 ```
 
-Nothing was written inside the corpus, including `nodes/`, `inbox/`, or its
-root. The report was read from stdout and the proposals are attached to the Orbit
-task. The routine exits 0 whether or not it had anything to propose; an empty
-proposal artifact is `# nebula review — <date>` plus the check line.
+Exit 0 whether or not there is anything to propose; when there is nothing, write the empty artifact as `# nebula review — <date>` plus the check line.
