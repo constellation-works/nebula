@@ -5,7 +5,8 @@
 //! The environment is read once, into [`Terminal`], the first time anything
 //! asks. Nothing else in the crate reads `NO_COLOR`, `TERM` or
 //! `CLICOLOR_FORCE`, or asks whether a stream is a terminal;
-//! `scripts/check-terminal-guard.sh` fails CI if anything does.
+//! `clippy.toml` bans `is_terminal` and the stream getters, and
+//! `scripts/check-terminal-guard.sh` fails CI on the environment names.
 //!
 //! Colour is decided per stream: `neb list 2>errors.txt` on a terminal
 //! colours the listing and leaves the file plain, and `neb list | less`
@@ -16,7 +17,7 @@
 
 #![expect(
     clippy::disallowed_methods,
-    reason = "the terminal adapter resolves the process colour settings alongside its stream probes"
+    reason = "the terminal adapter resolves the process colour settings and probes the streams (STD-02 §R15)"
 )]
 
 use nebula_core::EnvVar;

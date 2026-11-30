@@ -70,6 +70,10 @@ pub fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'stat
     clippy::expect_used,
     reason = "Tauri startup failure has no UI in which to report an error"
 )]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the one log subscriber writes to stderr; a menu-bar app has nowhere else to report (STD-02 §R15)"
+)]
 #[allow(
     clippy::wildcard_enum_match_arm,
     reason = "Tauri WindowEvent is a foreign non-exhaustive enum"
