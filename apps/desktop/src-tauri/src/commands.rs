@@ -1,3 +1,4 @@
+//! Exposes desktop commands to the webview; imports error, session, shortcut, state, tray, watcher.
 //! The IPC surface. Each command is one [`crate::session`] call, and every
 //! failure reaches the webview as an [`IpcError`] built by its one translator,
 //! so the frontend branches on `code` and shows `message`.

@@ -1,3 +1,4 @@
+//! Provides durable private filesystem operations; imports error.
 //! Filesystem access and the one way nebula puts bytes on disk.
 //!
 //! Everything nebula keeps — nodes, the inbox, `config.yaml`, `.gitignore`,

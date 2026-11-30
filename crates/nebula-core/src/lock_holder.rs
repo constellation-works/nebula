@@ -1,3 +1,4 @@
+//! Describes the holder of a lock; imports no sibling modules.
 //! Who holds a lock, as a value.
 //!
 //! A leaf below both `lock` (which writes and reads the holder record) and

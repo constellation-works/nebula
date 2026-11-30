@@ -1,3 +1,4 @@
+//! Notifies windows of corpus changes; imports tray.
 //! Tell the windows when the corpus changes underneath them.
 //!
 //! The CLI and the agent write to the same files this app reads, so a

@@ -1,3 +1,4 @@
+//! Coordinates interactive inbox triage; imports error, graph, ops, stamp, store, verb.
 //! Triage: the inbox one entry at a time, oldest first, each decision made
 //! through the op that would make it as a single verb.
 //!

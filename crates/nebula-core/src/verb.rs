@@ -1,3 +1,4 @@
+//! Provides locked corpus write and read entry points; imports config, error, graph, locations, lock, migrate, model, ops, reference, store.
 //! The verbs, one call each: what `neb` and the desktop run for every
 //! command that writes, and the reads a surface needs whole.
 //!

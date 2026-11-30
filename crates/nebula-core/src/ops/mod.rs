@@ -1,3 +1,4 @@
+//! Implements corpus mutations and commits; imports config, error, fs, graph, id, locations, lock, model, pending, reference, stamp, store.
 //! Everything that changes a corpus: capture, promote, drop, new, sharpen,
 //! link, cite, note, status, handoff, tags, and the commit that may follow
 //! any of them.

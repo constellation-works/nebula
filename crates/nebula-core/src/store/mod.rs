@@ -1,3 +1,4 @@
+//! Reads and writes corpus data; imports config, error, fs, git, id, locations, lock, model, pending, settlement, stamp.
 //! Corpus access.
 //!
 //! The corpus lives outside this repository, holds the nodes and the inbox, and

@@ -1,4 +1,4 @@
-.PHONY: help build release run dev check test goldens doctest hostile-env-test webview-test types types-check fmt fmt-check release-check standards-check terminal-guard dependency-direction test-modules file-size feature-board clippy ci-lint audit tree ci ci-fast install uninstall skill-link clean corpus-check watch desktop-deps desktop-dev desktop desktop-check
+.PHONY: help build release run dev check test goldens doctest hostile-env-test webview-test types types-check fmt fmt-check release-check standards-check terminal-guard dependency-direction architecture-map test-modules file-size feature-board clippy ci-lint audit tree ci ci-fast install uninstall skill-link clean corpus-check watch desktop-deps desktop-dev desktop desktop-check
 
 # ------------------------------------------------------------
 # Config
@@ -59,6 +59,7 @@ help:
 	@echo "  make standards-check Verify the vendored constellation standards are unedited"
 	@echo "  make terminal-guard Verify only the CLI's output layer names stdout/stderr"
 	@echo "  make dependency-direction Check crate dependency direction (manifests only)"
+	@echo "  make architecture-map Check the architecture map against workspace units"
 	@echo "  make file-size     Verify every .rs file is at most 800 lines or says why"
 	@echo "  make feature-board Regenerate the design feature board"
 	@echo "  make clippy        Lint with clippy (deny warnings)"
@@ -171,6 +172,10 @@ terminal-guard:
 dependency-direction:
 	./scripts/check-dependency-direction.sh
 
+# Map every crate and top-level module (STD-02 §R43).
+architecture-map:
+	./scripts/check-architecture-map.sh
+
 # Every `src/**/tests/*.rs` file is declared in that directory's `mod.rs`
 # (STD-02 §R19). Integration suites must have a Cargo test target and declare
 # their files. The fixtures exercise the real guard, including missing targets.
@@ -217,7 +222,7 @@ ci: ci-fast test doctest types-check hostile-env-test audit desktop-check webvie
 # `test`, `doctest` and `types-check` each need a full build of their own (the
 # last with nebula-core's `ts` feature), so they stay in `ci` and CI
 # (STD-04@1 §R12).
-ci-fast: fmt-check release-check standards-check terminal-guard dependency-direction test-modules file-size clippy
+ci-fast: fmt-check release-check standards-check terminal-guard dependency-direction architecture-map test-modules file-size clippy
 
 # ------------------------------------------------------------
 # Corpus

@@ -1,3 +1,4 @@
+//! Owns terminal output and stream behavior; imports render.
 //! The output layer: the only code in the crate that writes to stdout or
 //! stderr, and the only code that names either stream (STD-02 §R15).
 //! `scripts/check-terminal-guard.sh` fails CI if anything else does.

@@ -1,3 +1,4 @@
+//! Checks corpus invariants without changing data; imports config, error, fs, graph, model, pending, reference, store.
 //! The invariant checker.
 //!
 //! This is the lock, the same role `check-theory.py` plays in principia. A

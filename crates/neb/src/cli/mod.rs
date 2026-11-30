@@ -1,3 +1,4 @@
+//! Parses command-line arguments and dispatches operations; imports env, output, render.
 //! The command-line surface: the clap tree and the dispatch from parsed
 //! arguments to `nebula_core`. Nothing else in the crate knows about clap.
 //!

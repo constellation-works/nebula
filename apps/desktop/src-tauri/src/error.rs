@@ -1,3 +1,4 @@
+//! Translates desktop errors for the webview; imports shortcut.
 //! What a command can fail with, and the one shape the webview receives.
 //!
 //! [`DesktopError`] is the desktop's own typed error: `nebula-core`'s error
