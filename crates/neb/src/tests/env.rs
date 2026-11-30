@@ -24,6 +24,7 @@ fn registry_covers_every_env_var_once_with_docs() {
         nebula_core::XDG_STATE_HOME_ENV,
         crate::output::terminal::NO_COLOR_ENV,
         crate::output::terminal::TERM_ENV,
+        crate::output::terminal::COLUMNS_ENV,
         VISUAL_ENV,
         EDITOR_ENV,
         NEBULA_TEST_GIT_DEADLINE_MS_ENV,

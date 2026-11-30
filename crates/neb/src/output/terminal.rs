@@ -12,8 +12,9 @@
 //! colours the listing and leaves the file plain, and `neb list | less`
 //! still colours an `error:` that reaches the terminal.
 //!
-//! There is no width here: `neb` never truncates or wraps to fit a terminal,
-//! so it has no use for one (§R15).
+//! The width a table fits is resolved here too (§R17, §R37): `COLUMNS`
+//! alone, with no terminal query. A shell that does not export it leaves no
+//! width known, and then nothing is cut (§R15).
 
 #![expect(
     clippy::disallowed_methods,
@@ -39,7 +40,14 @@ pub(crate) const NO_COLOR_ENV: &str = "NO_COLOR";
 /// Overridden flag: none (`--json` emits uncoloured JSON).
 pub(crate) const TERM_ENV: &str = "TERM";
 
-/// Environment variables owned by the terminal colour gate.
+/// Terminal width in columns, the width a human table fits (STD-01 §R37).
+///
+/// Meaning: a positive integer sets the width a terminal table is cut to; anything else counts as unset.
+/// Default: unset (no width is known, and a table is never truncated). Most shells do not export it.
+/// Overridden flag: none (piped and `--json` output is never cut).
+pub(crate) const COLUMNS_ENV: &str = "COLUMNS";
+
+/// Environment variables owned by the terminal gate.
 pub(crate) const ENV_VARS: &[EnvVar] = &[
     EnvVar {
         name: NO_COLOR_ENV,
@@ -51,6 +59,12 @@ pub(crate) const ENV_VARS: &[EnvVar] = &[
         name: TERM_ENV,
         meaning: "Terminal type; `dumb` disables ANSI colour output on stdout and stderr.",
         default: "Unset or non-`dumb` (colour enabled on terminals)",
+        overridden_by: None,
+    },
+    EnvVar {
+        name: COLUMNS_ENV,
+        meaning: "Terminal width in columns; a positive integer makes a terminal table fit it, and anything else counts as unset.",
+        default: "Unset (no width is known, and a table is never cut)",
         overridden_by: None,
     },
 ];
@@ -79,6 +93,8 @@ pub(crate) struct Terminal {
     no_color: bool,
     /// `TERM=dumb`: a terminal that cannot show an escape.
     dumb: bool,
+    /// `COLUMNS` as a positive integer. Anything else is no width.
+    width: Option<usize>,
 }
 
 impl Terminal {
@@ -93,6 +109,9 @@ impl Terminal {
             ttys,
             no_color: var(NO_COLOR_ENV).is_some_and(|v| !v.is_empty()),
             dumb: var(TERM_ENV).is_some_and(|v| v == "dumb"),
+            width: var(COLUMNS_ENV)
+                .and_then(|v| v.to_str().and_then(|v| v.trim().parse::<usize>().ok()))
+                .filter(|&columns| columns > 0),
         }
     }
 
@@ -117,6 +136,12 @@ impl Terminal {
         };
         tty && !self.dumb && !self.no_color
     }
+
+    /// The width, in columns, that a table written to stdout fits: only on
+    /// a terminal, and only when `COLUMNS` names one.
+    pub(crate) fn width(self) -> Option<usize> {
+        self.width.filter(|_| self.ttys.stdout)
+    }
 }
 
 /// The process's [`Terminal`], read the first time it is asked for.
@@ -133,6 +158,12 @@ pub(crate) fn colours(stream: Stream) -> bool {
 /// Whether stdout is a terminal, so a human is reading it as it is written.
 pub(crate) fn stdout_on_terminal() -> bool {
     terminal().ttys.stdout
+}
+
+/// The columns a table written to stdout fits, or `None` when none is known
+/// and nothing may be cut (STD-01 §R15).
+pub(crate) fn stdout_width() -> Option<usize> {
+    terminal().width()
 }
 
 /// Whether stdin is a terminal, so a person is at the keys.

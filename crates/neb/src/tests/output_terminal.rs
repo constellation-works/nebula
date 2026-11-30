@@ -127,3 +127,23 @@ fn every_role_is_basic_sixteen_colour_or_plain() {
     assert_eq!(painted(true, Role::Warn.sgr(), "x"), "\x1b[33mx\x1b[0m");
     assert_eq!(painted(false, Role::Warn.sgr(), "x"), "x");
 }
+
+/// §R17: the width a table fits is `COLUMNS` alone, on a terminal.
+#[test]
+fn columns_is_the_width_on_a_terminal() {
+    assert_eq!(env(&[("COLUMNS", "72")], ALL).width(), Some(72));
+    assert_eq!(env(&[("COLUMNS", " 100 ")], ALL).width(), Some(100));
+    // No width known means nothing is cut (§R15), never an assumed 80.
+    assert_eq!(env(&[], ALL).width(), None);
+    for bad in ["", "0", "-5", "wide", "80x24", "1.5"] {
+        assert_eq!(env(&[("COLUMNS", bad)], ALL).width(), None, "{bad:?}");
+    }
+    // A pipe is never fitted.
+    assert_eq!(env(&[("COLUMNS", "72")], PIPED).width(), None);
+    let only_stderr = Ttys {
+        stdin: false,
+        stdout: false,
+        stderr: true,
+    };
+    assert_eq!(env(&[("COLUMNS", "72")], only_stderr).width(), None);
+}

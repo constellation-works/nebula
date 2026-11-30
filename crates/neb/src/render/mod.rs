@@ -31,7 +31,7 @@ pub(crate) use report::{
     observatory_root_notes, open, open_notice, retag_notes, review, review_notice, suggestions,
     tags, tags_notice, unchanged,
 };
-pub(crate) use table::Target;
+pub(crate) use table::{Drawn, Target};
 pub(crate) use tree::{draw as tree, tabbed as trace_lines, trace_notice};
 pub(crate) use triage::{step, tally, triage_keys, waiting};
 
@@ -151,12 +151,12 @@ pub(crate) fn status_cell(s: Status) -> Cell {
 
 /// A listing of nodes as a table, one record each, and nothing when there
 /// are none. The tags are one cell, comma-joined, and `-` for none.
-pub(crate) fn list(nodes: &[Node], to: Target) -> String {
+pub(crate) fn list(nodes: &[Node], to: Target) -> Drawn {
     let mut table = Table::new([
         Column::left("STATUS"),
         Column::left("ID"),
-        Column::left("TAGS"),
-        Column::left("TITLE"),
+        Column::left("TAGS").flexible().optional(1),
+        Column::left("TITLE").flexible(),
     ]);
     for n in nodes {
         table.row([
@@ -166,7 +166,7 @@ pub(crate) fn list(nodes: &[Node], to: Target) -> String {
             Cell::muted(&n.title),
         ]);
     }
-    table.render(to)
+    table.draw(to)
 }
 
 /// What a listing is of the corpus. `matched` is how many the filter kept,
@@ -190,11 +190,11 @@ pub(crate) fn list_notice(shown: usize, matched: usize, total: usize) -> Notice 
 }
 
 /// Commits that changed a node, newest first, as a table.
-pub(crate) fn history(entries: &[HistoryEntry], to: Target) -> String {
+pub(crate) fn history(entries: &[HistoryEntry], to: Target) -> Drawn {
     let mut table = Table::new([
         Column::left("HASH"),
         Column::left("DATE"),
-        Column::left("MESSAGE"),
+        Column::left("MESSAGE").flexible(),
     ]);
     for entry in entries {
         let short = entry.hash.get(..7).unwrap_or(&entry.hash);
@@ -204,7 +204,7 @@ pub(crate) fn history(entries: &[HistoryEntry], to: Target) -> String {
             Cell::plain(&entry.message),
         ]);
     }
-    table.render(to)
+    table.draw(to)
 }
 
 /// The notice for a node no commit touched.

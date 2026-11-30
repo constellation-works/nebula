@@ -53,6 +53,7 @@ corpus   = nodes/ and inbox/                          (elsewhere, private)
 | `XDG_STATE_HOME` | Base state directory for kept edits (`$XDG_STATE_HOME/nebula/edits`); relative paths are ignored. | `$HOME/.local/state` | - |
 | `NO_COLOR` | Disables ANSI colour output on stdout and stderr when non-empty. | Unset or empty (colour enabled on terminals) | - |
 | `TERM` | Terminal type; `dumb` disables ANSI colour output on stdout and stderr. | Unset or non-`dumb` (colour enabled on terminals) | - |
+| `COLUMNS` | Terminal width in columns; a positive integer makes a terminal table fit it, and anything else counts as unset. | Unset (no width is known, and a table is never cut) | - |
 | `VISUAL` | Shell-quoted editor command for `neb edit`, preferred over `EDITOR`; empty counts as unset. | Falls back to `EDITOR` | - |
 | `EDITOR` | Fallback shell-quoted editor command for `neb edit` when `VISUAL` is unset or empty. | None (`neb edit` refuses if both are unset) | - |
 | `NEBULA_TEST_GIT_DEADLINE_MS` | Debug builds only: supervised `git` deadline in ms for timeout tests; non-integers are ignored. | 30000 ms (120000 ms for `git commit`) | - |

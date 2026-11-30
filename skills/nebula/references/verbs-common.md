@@ -73,10 +73,10 @@ Under `--json` the line saying nothing matched and the line saying a bound cut
 the result are still written to stderr; counts, hints and `committed` are not.
 
 A list is a table. On a terminal it has one header row, then one line per
-record, never wrapped or cut; columns are two spaces apart, a count is
+record, never wrapped; columns are two spaces apart, a count is
 right-aligned under its header, and an empty cell reads `-`. Piped or
-redirected, the same records are one tab-separated line each, with no
-header and no colour, and every column is there (`-` when empty), so `cut
+redirected, the same records are one tab-separated line each, never cut, with
+no header and no colour, and every column is there (`-` when empty), so `cut
 -f3` is always the same field:
 
 | verb | columns |
@@ -98,6 +98,13 @@ hypothesis  tags-beat-domains         design,corpus  Tags beat domains
 abandoned	a-single-global-taxonomy	design	A single global taxonomy
 hypothesis	tags-beat-domains	design,corpus	Tags beat domains
 ```
+
+When `COLUMNS` gives the terminal's width, a terminal table fits it.
+Identifiers, statuses, times and counts keep their width. Prose columns are
+cut with a single `…`; with no `COLUMNS`, nothing is cut.
+
+If that is still too wide, `LINKED` and then `TAGS` are left out and named on
+stderr. `--json` and piped output keep every column whole.
 
 An empty list prints nothing on stdout, header included. `show`, `trace`,
 `impact`, `check` and `review` are reports, not lists, and keep their own

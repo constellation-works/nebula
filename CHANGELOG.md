@@ -359,6 +359,11 @@ habit. This cut keeps what a person actually uses.
 
 ### Changed
 
+- On a terminal whose width `COLUMNS` gives, a list table fits it
+  (STD-01 §R37): fixed columns keep their width, prose columns are cut with a
+  single `…`, and `list`'s `TAGS` and `near`'s `LINKED` are left out when
+  that is still too wide, named on stderr. Without `COLUMNS`, and for piped or
+  `--json` output, nothing is cut.
 - The repository is a Cargo workspace. `crates/nebula-core` is the corpus as
   a library (model, store, graph queries, ops, check, migrate) with a typed
   `Error` and no terminal, clap or `anyhow` dependency; `crates/neb` is the

@@ -2,10 +2,12 @@
 
 use crate::cli::args::{EdgeKindArg, StatusArg};
 use crate::cli::editor::{body_value, edit_body, keep_refused};
-use crate::cli::emit::{note_close_tags, notify, out_json, out_node_view, report_commit};
+use crate::cli::emit::{
+    note_close_tags, notify, out_json, out_node_view, out_table, report_commit,
+};
 use crate::cli::failure::Failure;
 use crate::cli::{Invocation, Outcome};
-use crate::output::{self, out, outln};
+use crate::output::{self, outln};
 use crate::render::{self, json};
 use nebula_core::verb;
 use nebula_core::{Corpus, EdgeType, NewNode, Status, graph};
@@ -277,7 +279,7 @@ pub(in crate::cli) fn tag_list(cx: Invocation<'_>) -> Outcome {
     if json {
         out_json(&counts)?;
     } else {
-        out!("{}", render::tags(&counts, render::Target::stdout()));
+        out_table(&render::tags(&counts, render::Target::stdout()));
     }
     notify(json, render::tags_notice(&counts));
     Ok(ok)

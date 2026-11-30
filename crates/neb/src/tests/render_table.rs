@@ -5,7 +5,21 @@ use std::fmt::Write as _;
 
 use crate::render::table::*;
 
-const TERMINAL: Target = Target::Terminal { colour: false };
+/// The table as the text it writes to stdout.
+trait Render {
+    fn render(&self, target: Target) -> String;
+}
+
+impl<const N: usize> Render for Table<N> {
+    fn render(&self, target: Target) -> String {
+        self.draw(target).to_string()
+    }
+}
+
+const TERMINAL: Target = Target::Terminal {
+    colour: false,
+    width: None,
+};
 
 /// Where each column of `line` starts: after a gutter of two or more
 /// spaces, in a line whose cells hold no spaces of their own.
@@ -89,7 +103,14 @@ fn no_width_means_no_truncation() {
     assert!(title.len() >= 499);
     let mut t = Table::new([Column::left("ID"), Column::left("TITLE")]);
     t.row([Cell::bold("a"), Cell::plain(title)]);
-    for target in [TERMINAL, Target::Terminal { colour: true }, Target::Piped] {
+    for target in [
+        TERMINAL,
+        Target::Terminal {
+            colour: true,
+            width: None,
+        },
+        Target::Piped,
+    ] {
         let drawn = t.render(target);
         assert!(drawn.contains(title), "{target:?}: {drawn:?}");
         assert!(!drawn.contains('…'), "{target:?}: {drawn:?}");
@@ -114,7 +135,10 @@ fn piped_table_is_tab_separated_without_header() {
 
 #[test]
 fn colour_paints_cells_but_not_the_alignment() {
-    let drawn = fruit().render(Target::Terminal { colour: true });
+    let drawn = fruit().render(Target::Terminal {
+        colour: true,
+        width: None,
+    });
     let first = drawn.lines().nth(1).unwrap();
     assert_eq!(
         first,
@@ -139,4 +163,232 @@ fn no_records_is_no_output() {
     let t = Table::new([Column::left("ID")]);
     assert_eq!(t.render(TERMINAL), "");
     assert_eq!(t.render(Target::Piped), "");
+}
+
+fn fitted(width: usize) -> Target {
+    Target::Terminal {
+        colour: false,
+        width: Some(width),
+    }
+}
+
+/// A table like `list`: fixed STATUS and ID, optional flexible TAGS, and a
+/// flexible TITLE.
+fn listing() -> Table<4> {
+    let mut t = Table::new([
+        Column::left("STATUS"),
+        Column::left("ID"),
+        Column::left("TAGS").flexible().optional(1),
+        Column::left("TITLE").flexible(),
+    ]);
+    t.row([
+        Cell::plain("seed"),
+        Cell::bold("a-single-global-taxonomy"),
+        Cell::muted("design,schema"),
+        Cell::muted("One global taxonomy of tags, not one per domain"),
+    ]);
+    t.row([
+        Cell::plain("refuted"),
+        Cell::bold("short"),
+        Cell::muted(""),
+        Cell::muted("Short"),
+    ]);
+    t
+}
+
+fn widths(drawn: &str) -> Vec<usize> {
+    drawn.lines().map(|l| l.chars().count()).collect()
+}
+
+/// §R37: a table that already fits is drawn as it was without a width.
+#[test]
+fn a_table_that_fits_is_not_cut() {
+    let whole = listing().render(TERMINAL);
+    let natural = widths(&whole).into_iter().max().unwrap();
+    for width in [natural, natural + 40] {
+        let drawn = listing().draw(fitted(width));
+        assert_eq!(drawn.to_string(), whole, "width {width}");
+        assert!(drawn.dropped_notice().is_none());
+    }
+}
+
+/// §R37, §R15: flexible columns give way and end in one `…`; a fixed cell
+/// is never cut and no line is wider than the terminal.
+#[test]
+fn flexible_columns_are_cut_to_the_width() {
+    let drawn = listing().draw(fitted(60)).to_string();
+    for line in drawn.lines() {
+        assert!(line.chars().count() <= 60, "{line:?}");
+    }
+    assert!(drawn.contains("a-single-global-taxonomy"), "{drawn:?}");
+    let lines: Vec<&str> = drawn.lines().collect();
+    assert_eq!(lines.len(), 3, "still one line per record: {drawn:?}");
+    assert!(lines[1].ends_with('…'), "{:?}", lines[1]);
+    assert_eq!(
+        lines[1].matches('…').count(),
+        2,
+        "TAGS and TITLE: {lines:?}"
+    );
+    // The short cells fit whole, and the columns still line up.
+    assert!(lines[2].contains("Short"), "{:?}", lines[2]);
+    assert_eq!(starts(lines[0]).len(), 4, "{:?}", lines[0]);
+    assert_eq!(starts(lines[1])[..3], starts(lines[0])[..3]);
+}
+
+/// Deterministic exact output at a width that cuts, so the split between
+/// the flexible columns is pinned.
+#[test]
+fn the_width_left_is_shared_between_flexible_columns() {
+    let mut t = Table::new([
+        Column::left("ID"),
+        Column::left("TAGS").flexible(),
+        Column::left("TITLE").flexible(),
+    ]);
+    t.row([
+        Cell::bold("id"),
+        Cell::muted("aaaaaaaaaaaaaaaaaaaa"),
+        Cell::plain("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
+    ]);
+    // 2 for ID, 4 for gutters, 24 for the two others: 12 each.
+    assert_eq!(
+        t.draw(fitted(30)).to_string(),
+        "ID  TAGS          TITLE\n\
+         id  aaaaaaaaaaa…  bbbbbbbbbbb…\n"
+    );
+    // A column needing less than its share gives the rest to the other.
+    let mut t = Table::new([
+        Column::left("ID"),
+        Column::left("TAGS").flexible(),
+        Column::left("TITLE").flexible(),
+    ]);
+    t.row([
+        Cell::bold("id"),
+        Cell::muted("tags"),
+        Cell::plain("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
+    ]);
+    assert_eq!(
+        t.draw(fitted(30)).to_string(),
+        "ID  TAGS  TITLE\nid  tags  bbbbbbbbbbbbbbbbbbb…\n"
+    );
+}
+
+/// A cut cell is cut before it is coloured: the escape stays whole.
+#[test]
+fn colour_wraps_the_cut_text() {
+    let mut t = Table::new([Column::left("ID"), Column::left("TITLE").flexible()]);
+    t.row([Cell::bold("a"), Cell::muted("0123456789abcdef")]);
+    let drawn = t
+        .draw(Target::Terminal {
+            colour: true,
+            width: Some(14),
+        })
+        .to_string();
+    assert_eq!(
+        drawn.lines().nth(1).unwrap(),
+        "\x1b[1ma\x1b[0m   \x1b[2m012345678…\x1b[0m"
+    );
+}
+
+/// §R37: with the fixed columns and the flexible floors too wide, optional
+/// columns go lowest order first, and rightmost first among equals.
+#[test]
+fn optional_columns_are_dropped_in_their_declared_order() {
+    let mut t = Table::new([
+        Column::left("ID"),
+        Column::left("ONE").optional(2),
+        Column::left("TWO").optional(1),
+        Column::left("THREE").optional(1),
+        Column::left("NOTE").flexible(),
+    ]);
+    t.row([
+        Cell::bold("id"),
+        Cell::plain("1111"),
+        Cell::plain("2222"),
+        Cell::plain("3333"),
+        Cell::plain("a long note about it"),
+    ]);
+    let all = t.draw(fitted(200));
+    assert!(all.dropped_notice().is_none());
+    // Everything fixed fits, the note is held to its floor of 8: 2+4+4+5+8
+    // and four gutters is 31.
+    let drawn = t.draw(fitted(31));
+    assert_eq!(
+        drawn.to_string(),
+        "ID  ONE   TWO   THREE  NOTE\nid  1111  2222  3333   a long …\n"
+    );
+    // One column over: THREE goes, being the rightmost of order 1.
+    let drawn = t.draw(fitted(30));
+    assert_eq!(
+        drawn.to_string(),
+        "ID  ONE   TWO   NOTE\nid  1111  2222  a long note a…\n"
+    );
+    let notice = drawn.dropped_notice().expect("a column was dropped");
+    assert_eq!(
+        notice.line(false).unwrap(),
+        "terminal too narrow: left out three; widen it or pipe the output for every column"
+    );
+    // Then TWO, then ONE.
+    let drawn = t.draw(fitted(12));
+    assert_eq!(drawn.to_string(), "ID  NOTE\nid  a long …\n");
+    assert_eq!(
+        drawn.dropped_notice().unwrap().line(false).unwrap(),
+        "terminal too narrow: left out three, two, one; widen it or pipe the output for every column"
+    );
+}
+
+/// §R37: a fixed cell is never cut, and with nothing left to drop the
+/// table is drawn as wide as it must be.
+#[test]
+fn fixed_columns_are_never_cut_nor_dropped() {
+    let mut t = Table::new([
+        Column::left("ID"),
+        Column::left("WHEN"),
+        Column::left("WHY").flexible(),
+    ]);
+    t.row([
+        Cell::bold("a-very-long-identifier"),
+        Cell::muted("2026-11-29 10:00"),
+        Cell::plain("because of reasons that run on and on"),
+    ]);
+    let drawn = t.draw(fitted(20));
+    assert!(drawn.dropped_notice().is_none());
+    let drawn = drawn.to_string();
+    assert!(drawn.contains("a-very-long-identifier  2026-11-29 10:00  "));
+    assert!(drawn.contains("because…"), "{drawn:?}");
+}
+
+/// The last column is never given up, even when optional.
+#[test]
+fn the_last_column_stays() {
+    let mut t = Table::new([Column::left("A").optional(1), Column::left("B").optional(2)]);
+    t.row([Cell::plain("aaaaaaaaaa"), Cell::plain("bbbbbbbbbb")]);
+    assert_eq!(t.draw(fitted(5)).to_string(), "B\nbbbbbbbbbb\n");
+}
+
+/// A right-aligned column keeps its digits under the header when cut.
+#[test]
+fn right_aligned_columns_survive_a_drop() {
+    let mut t = Table::new([
+        Column::left("ID"),
+        Column::left("NOTE").flexible().optional(1),
+        Column::right("COUNT"),
+    ]);
+    t.row([Cell::bold("x"), Cell::plain("some note"), Cell::plain("7")]);
+    assert_eq!(t.draw(fitted(10)).to_string(), "ID  COUNT\nx       7\n");
+}
+
+/// §R37 limits fitting to the human terminal table: a pipe carries every
+/// column in full, whatever the terminal says.
+#[test]
+fn piped_output_is_whole_whatever_the_width() {
+    let t = listing();
+    let drawn = t.draw(Target::Piped);
+    assert!(drawn.dropped_notice().is_none());
+    let text = drawn.to_string();
+    assert!(!text.contains('…') && !text.contains("STATUS"), "{text:?}");
+    assert_eq!(
+        text,
+        "seed\ta-single-global-taxonomy\tdesign,schema\tOne global taxonomy of tags, not one per domain\n\
+         refuted\tshort\t-\tShort\n"
+    );
 }

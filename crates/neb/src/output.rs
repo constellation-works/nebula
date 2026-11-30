@@ -14,7 +14,8 @@
 //! - [`paint`] and [`bold`] colour text for the stream it is bound for,
 //!   [`colours`] says whether a stream is coloured, and
 //!   [`stdout_on_terminal`] and [`stdin_on_terminal`] say what the streams
-//!   are attached to. [`terminal`] decides all of that, once. [`paint_if`]
+//!   are attached to. [`stdout_width`] says how many columns a table fits,
+//!   when `COLUMNS` names one. [`terminal`] decides all of that, once. [`paint_if`]
 //!   and [`bold_if`] colour text for a renderer handed that answer, such as
 //!   a table.
 //!
@@ -51,7 +52,7 @@ use std::sync::{Mutex, PoisonError};
 
 pub(crate) use terminal::{
     ENV_VARS as TERMINAL_ENV_VARS, Role, Stream, bold, bold_if, colours, paint, paint_if,
-    stdin_on_terminal, stdout_on_terminal,
+    stdin_on_terminal, stdout_on_terminal, stdout_width,
 };
 
 /// Write to stdout, formatted as `print!` formats.
