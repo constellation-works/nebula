@@ -1,14 +1,16 @@
 //! `neb triage`: the entry on screen, the keys that decide it, what each
 //! decision did, and the session's closing count.
 
+use super::clock;
 use super::report::neighbour;
 use super::{bold, dim, inline_text};
 use nebula_core::triage::{Step, Tally, Waiting};
 use std::fmt::Write as _;
+use time::OffsetDateTime;
 
 /// The entry being decided: where it is in the session, how long it has
 /// waited, what it says, and its candidate parents numbered for the keys.
-pub(crate) fn waiting(w: &Waiting) -> String {
+pub(crate) fn waiting(w: &Waiting, now: OffsetDateTime) -> String {
     let mut out = String::new();
     let age = match w.days {
         Some(0) => " · today".to_string(),
@@ -21,7 +23,7 @@ pub(crate) fn waiting(w: &Waiting) -> String {
         "\n{} {} {}",
         dim(&format!("[{}/{}]", w.position, w.total)),
         bold(&w.entry.id),
-        dim(&format!("{}{age}", w.entry.at))
+        dim(&format!("{}{age}", clock::short(&w.entry.at, now)))
     );
     let _ = writeln!(out, "  {}", inline_text(&w.entry.text));
     if w.near.is_empty() {

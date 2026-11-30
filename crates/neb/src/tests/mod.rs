@@ -8,6 +8,7 @@ mod env;
 mod output;
 mod output_terminal;
 mod render;
+mod render_clock;
 mod render_error;
 mod render_json;
 mod render_report;

@@ -1,5 +1,6 @@
 //! The multi-line renderings: one function per report the core returns.
 
+use super::clock;
 use super::table::{Cell, Column, Drawn, Table, Target};
 use super::{Notice, bold, count, dim, inline_text, paint, prose_text, status_badge, status_cell};
 use crate::output::Role;
@@ -11,6 +12,7 @@ use nebula_core::{
 };
 use std::fmt::Write as _;
 use std::path::Path;
+use time::OffsetDateTime;
 
 /// Who wrote something, as a dimmed ` (label)` suffix, or nothing for the
 /// human: the view states `human` outright, and saying so on every line
@@ -274,14 +276,20 @@ pub(crate) fn commit_setting_hint(setting: CommitSetting) -> Option<Notice> {
 }
 
 /// Captures waiting to be promoted or dropped, as a table.
-pub(crate) fn inbox(inbox: &Inbox, to: Target) -> Drawn {
+///
+/// `now` is what "today" means for the `AT` column (STD-01 §R38).
+pub(crate) fn inbox(inbox: &Inbox, now: OffsetDateTime, to: Target) -> Drawn {
     let mut table = Table::new([
         Column::left("ID"),
         Column::left("AT"),
         Column::left("TEXT").flexible(),
     ]);
     for e in &inbox.0 {
-        table.row([Cell::bold(&e.id), Cell::muted(&e.at), Cell::plain(&e.text)]);
+        table.row([
+            Cell::bold(&e.id),
+            Cell::muted(clock::short(&e.at, now)),
+            Cell::plain(&e.text),
+        ]);
     }
     table.draw(to)
 }

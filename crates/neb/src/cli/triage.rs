@@ -82,7 +82,7 @@ pub(crate) fn triage(
     let mut titling = false;
     while let Some(waiting) = session.current(corpus)? {
         if !shown {
-            say(out, &render::waiting(waiting))?;
+            say(out, &render::waiting(waiting, render::clock::now()))?;
             if interactive {
                 say(out, &render::triage_keys(waiting))?;
             }

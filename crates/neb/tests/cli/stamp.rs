@@ -91,3 +91,39 @@ fn legacy_inbox_stamp_still_loads() {
     );
     c.run(&["inbox", "--json"]).assert_ok().says("[]");
 }
+
+/// The human inbox and triage views print each stamp in UTC in the short form
+/// (STD-01 §R38), whatever offset it was taken at, and `--json` keeps the
+/// complete stamp (§R11).
+#[test]
+fn human_views_print_short_utc_times_and_json_keeps_the_full_stamp() {
+    let c = Corpus::new();
+    let inbox = c.root.join("inbox");
+    std::fs::create_dir_all(&inbox).unwrap();
+    write(
+        &inbox.join("2000-01.md"),
+        "- [abcd] 2000-01-01T23:30:00-05:00 west of utc\n\
+         - [bcde] 2000-01-02T01:30:00+02:00 east of utc\n",
+    );
+
+    let human = c.run(&["inbox"]).assert_ok().stdout();
+    let rows: Vec<Vec<&str>> = human.lines().map(|l| l.split('\t').collect()).collect();
+    assert_eq!(
+        rows,
+        [
+            ["abcd", "01-02 04:30", "west of utc"],
+            ["bcde", "01-01 23:30", "east of utc"],
+        ],
+        "{human}"
+    );
+
+    let listing = c.run(&["inbox", "--json"]).assert_ok().stdout();
+    let listing: serde_json::Value = serde_json::from_str(&listing).unwrap();
+    assert_eq!(listing[0]["at"], "2000-01-01T23:30:00-05:00", "{listing}");
+    assert_eq!(listing[1]["at"], "2000-01-02T01:30:00+02:00", "{listing}");
+
+    let triage = c.run_with_stdin(&["triage"], "s\ns\n").assert_ok().stdout();
+    assert!(triage.contains("01-01 23:30 · "), "{triage}");
+    assert!(triage.contains("01-02 04:30 · "), "{triage}");
+    assert!(!triage.contains("2000-01-0"), "{triage}");
+}
