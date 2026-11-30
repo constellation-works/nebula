@@ -22,12 +22,12 @@ serde_json = { workspace = true }
 shlex = { workspace = true }
 tempfile = { workspace = true }
 thiserror = { workspace = true }
+time = { workspace = true }
 
 [dev-dependencies]
 ctor = { workspace = true }
 serde_json = { workspace = true }
 tempfile = { workspace = true }
-time = { workspace = true }
 
 # Signalling `neb` and probing the git process group it leaves behind.
 [target.'cfg(unix)'.dev-dependencies]

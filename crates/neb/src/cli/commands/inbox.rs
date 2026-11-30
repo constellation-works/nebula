@@ -83,7 +83,11 @@ pub(in crate::cli) fn inbox(cx: Invocation<'_>, limit: Option<usize>) -> Outcome
     if json {
         out_json(&json::List::new(inbox.0, limit.map(|_| cut)))?;
     } else {
-        out_table(&render::inbox(&inbox, render::Target::stdout()));
+        out_table(&render::inbox(
+            &inbox,
+            render::clock::now(),
+            render::Target::stdout(),
+        ));
     }
     notify(json, Some(notice));
     Ok(ok)

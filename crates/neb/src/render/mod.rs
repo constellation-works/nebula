@@ -11,6 +11,7 @@
 //! A list-shaped result is a [`table`]: aligned under a header on a
 //! terminal, one tab-separated line per record anywhere else.
 
+pub(crate) mod clock;
 pub(crate) mod error;
 pub(crate) mod json;
 pub(crate) mod report;
