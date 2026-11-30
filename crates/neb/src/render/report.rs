@@ -26,6 +26,8 @@ fn by(label: Option<&str>) -> String {
 ///
 /// The header is the status and id, the title with its author when that is
 /// not the human, then a labelled line for the tags and one for the dates.
+/// The closed record, the edges and the references each follow as a phase of
+/// their own, below.
 pub(crate) fn node(view: &NodeView) -> String {
     let n = &view.node;
     let mut out = String::new();
@@ -58,7 +60,20 @@ pub(crate) fn node(view: &NodeView) -> String {
             by(n.kill_by.as_deref())
         );
     }
-    if let Some(c) = &n.closed {
+    out.push_str(&closed(view));
+    if !view.body.is_empty() {
+        let _ = writeln!(out, "{}\n", prose_text(&view.body));
+    }
+    out.push_str(&edges(view));
+    out.push_str(&references(view));
+    out
+}
+
+/// The closed line, and under it, where a hand-off's record is on this
+/// machine. Empty when the node is not closed.
+fn closed(view: &NodeView) -> String {
+    let mut out = String::new();
+    if let Some(c) = &view.node.closed {
         let _ = writeln!(
             out,
             "{} {} {}",
@@ -82,19 +97,30 @@ pub(crate) fn node(view: &NodeView) -> String {
         }
         out.push('\n');
     }
-    if !view.body.is_empty() {
-        let _ = writeln!(out, "{}\n", prose_text(&view.body));
-    }
-    if !n.edges.is_empty() {
+    out
+}
+
+/// The typed links out of the node, one per line, with who claimed each.
+/// Empty when there are none.
+fn edges(view: &NodeView) -> String {
+    let mut out = String::new();
+    if !view.node.edges.is_empty() {
         let _ = writeln!(out, "{}", dim("edges"));
-        for e in &n.edges {
+        for e in &view.node.edges {
             let _ = writeln!(out, "  {:<14} {}{}", e.kind, e.to, by(e.by.as_deref()));
         }
         out.push('\n');
     }
-    if !n.references.is_empty() {
+    out
+}
+
+/// The references, each with its note, and under an observatory reference,
+/// where its record is on this machine. Empty when there are none.
+fn references(view: &NodeView) -> String {
+    let mut out = String::new();
+    if !view.node.references.is_empty() {
         let _ = writeln!(out, "{}", dim("references"));
-        for r in &n.references {
+        for r in &view.node.references {
             match &r.uri {
                 Some(uri) => {
                     let _ = writeln!(
