@@ -57,7 +57,7 @@ help:
 	@echo "  make fmt-check     Check formatting"
 	@echo "  make release-check Verify Cargo/CHANGELOG version lockstep"
 	@echo "  make standards-check Verify the vendored constellation standards are unedited"
-	@echo "  make terminal-guard Verify only the CLI's output layer names stdout/stderr"
+	@echo "  make terminal-guard Verify only the output layer reads colour/terminal env names"
 	@echo "  make dependency-direction Check crate dependency direction (manifests only)"
 	@echo "  make architecture-map Check the architecture map against workspace units"
 	@echo "  make file-size     Verify every .rs file is at most 800 lines or says why"
@@ -164,7 +164,7 @@ release-check:
 standards-check:
 	sh docs/standards/check.sh
 
-# Only crates/neb/src/output.rs writes to or names stdout/stderr (STD-02 §R15).
+# Clippy bans the stream names (clippy.toml); this keeps the colour and terminal env-name check (STD-02 §R15).
 terminal-guard:
 	./scripts/check-terminal-guard.sh
 

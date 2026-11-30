@@ -103,6 +103,28 @@ elif [[ "$output" != *'does not name module `omitted`'* ]]; then
   exit 1
 fi
 
+# The terminal guard keeps only the colour and terminal environment names that
+# Clippy cannot see: the output module may read them, nothing else may, and a
+# stream name is Clippy's (clippy.toml) so the guard no longer flags one.
+terminal_fixture="$work/terminal-fixture"
+mkdir -p "$terminal_fixture/scripts" "$terminal_fixture/crates/neb/src/output" \
+  "$terminal_fixture/crates/neb/src/cli"
+cp "$repo_root/scripts/check-terminal-guard.sh" "$terminal_fixture/scripts/"
+printf '%s\n' 'const NAME: &str = "NO_COLOR";' >"$terminal_fixture/crates/neb/src/output/terminal.rs"
+printf '%s\n' 'fn f() { let _ = std::io::stdout(); }' >"$terminal_fixture/crates/neb/src/cli/stream.rs"
+if ! output=$(/bin/bash "$terminal_fixture/scripts/check-terminal-guard.sh" 2>&1); then
+  echo "structural-checks: terminal guard rejected the output module or a stream name Clippy owns: $output" >&2
+  exit 1
+fi
+printf '%s\n' 'const NAME: &str = "COLUMNS";' >"$terminal_fixture/crates/neb/src/cli/columns.rs"
+if output=$(/bin/bash "$terminal_fixture/scripts/check-terminal-guard.sh" 2>&1); then
+  echo "structural-checks: terminal guard accepted a terminal environment name outside the output module" >&2
+  exit 1
+elif [[ "$output" != *"columns.rs"* ]]; then
+  echo "structural-checks: terminal guard failed without naming the offending file: $output" >&2
+  exit 1
+fi
+
 tools=(dirname awk basename find sort wc head sed grep python3 cargo)
 
 make_tool_path() {

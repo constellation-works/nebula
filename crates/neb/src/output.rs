@@ -1,7 +1,9 @@
 //! Owns terminal output and stream behavior; imports render.
 //! The output layer: the only code in the crate that writes to stdout or
 //! stderr, and the only code that names either stream (STD-02 §R15).
-//! `scripts/check-terminal-guard.sh` fails CI if anything else does.
+//! `clippy.toml` bans `std::io::stdout` and `std::io::stderr`, so Clippy fails
+//! CI if anything else names either; `scripts/check-terminal-guard.sh` keeps
+//! only the colour and terminal environment names Clippy cannot see.
 //!
 //! Everything else writes through these:
 //!
@@ -34,6 +36,11 @@
 //! commit, so a failed report names the write that already landed.
 //! Writes to stderr are best effort: when stderr is gone there is nowhere to
 //! say so, and a warning must never cost the command.
+
+#![expect(
+    clippy::disallowed_methods,
+    reason = "the output layer is the one place that names stdout and stderr (STD-02 §R15)"
+)]
 
 pub(crate) mod terminal;
 

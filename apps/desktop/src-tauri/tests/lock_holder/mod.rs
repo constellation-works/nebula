@@ -11,6 +11,11 @@
 //!
 //! `roundtrip.rs` and `commands.rs` include this by path, beside `support`.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "the child process reports that it holds the lock on stdout, the channel the parent reads"
+)]
+
 use crate::support::{self, ChildGuard};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;

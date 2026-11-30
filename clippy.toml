@@ -1,4 +1,4 @@
-# STD-02 §R3, §R5, §R6: filesystem, environment and process boundaries.
+# STD-02 §R3, §R5, §R6, §R15: filesystem, environment, process and stream boundaries.
 disallowed-types = [
     { path = "std::fs::File", reason = "read named files through nebula_core::fs::read_regular_text or write through nebula_core::fs::write_private_atomic" },
     { path = "std::fs::OpenOptions", reason = "use nebula_core::fs::read_regular_text, write_private_atomic or open_private_lock as appropriate" },
@@ -45,6 +45,13 @@ disallowed-methods = [
     { path = "std::process::Command::output", reason = "use crate::git::run_git for Git or use a supervised adapter with a deadline, process group and capped output" },
     { path = "std::process::Command::status", reason = "use crate::git::run_git for Git or use a supervised adapter with a deadline, process group and capped output" },
     { path = "std::process::Command::spawn", reason = "use crate::git::run_git for Git or use a supervised adapter with a deadline, process group and capped output" },
+
+    # STD-02 §R15: the CLI's output layer owns the standard streams. print!,
+    # eprint! and dbg! are denied by the workspace lints (clippy::print_stdout,
+    # clippy::print_stderr, clippy::dbg_macro), which do not see these calls.
+    { path = "std::io::stdout", reason = "write through crates/neb/src/output (out!/outln!) so a closed stdout never loses a write's commit" },
+    { path = "std::io::stderr", reason = "write through crates/neb/src/output (errln!) or log through tracing (STD-02 §R15)" },
+    { path = "std::io::IsTerminal::is_terminal", reason = "ask crates/neb/src/output/terminal for the stream's colour and terminal state (STD-01 §R17)" },
 
     # STD-03 §R2: every queue between threads is bounded, and its construction
     # site says what a producer does when it is full.
