@@ -1,9 +1,9 @@
 //! The `Maintenance:` section of `neb --help`: `review`, and the deprecated `open`.
 
-use crate::cli::emit::{cap, notify, out_json, write_report};
+use crate::cli::emit::{cap, notify, out_json, out_table, write_report};
 use crate::cli::failure::Failure;
 use crate::cli::{Invocation, Outcome};
-use crate::output::{errln, out};
+use crate::output::errln;
 use crate::render::{self, json};
 use nebula_core::{Corpus, Locations, graph};
 use std::path::PathBuf;
@@ -91,7 +91,7 @@ fn short_review(
     if json {
         out_json(&json::List::new(report.0, limit.map(|_| cut)))?;
     } else {
-        out!("{}", render::open(&report, render::Target::stdout()));
+        out_table(&render::open(&report, render::Target::stdout()));
     }
     notify(json, notice);
     Ok(())

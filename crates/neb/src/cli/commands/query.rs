@@ -1,7 +1,7 @@
 //! The `Query:` section of `neb --help`: `show`, `log`, `list`, `near`, `trace`, `impact` and `graph`.
 
 use crate::cli::args::StatusArg;
-use crate::cli::emit::{cap, notify, out_json, warn_legacy_observatory_root};
+use crate::cli::emit::{cap, notify, out_json, out_table, warn_legacy_observatory_root};
 use crate::cli::failure::Failure;
 use crate::cli::{Invocation, Outcome};
 use crate::output::{self, out};
@@ -44,7 +44,7 @@ pub(in crate::cli) fn log(cx: Invocation<'_>, node: String) -> Outcome {
     if json {
         out_json(&history)?;
     } else {
-        out!("{}", render::history(&history, render::Target::stdout()));
+        out_table(&render::history(&history, render::Target::stdout()));
     }
     notify(json, render::history_notice(&history));
     Ok(ok)
@@ -73,7 +73,7 @@ pub(in crate::cli) fn list(
         let nodes = listing.0.iter().map(json::Node::from).collect();
         out_json(&json::List::new(nodes, limit.map(|_| cut)))?;
     } else {
-        out!("{}", render::list(&listing.0, render::Target::stdout()));
+        out_table(&render::list(&listing.0, render::Target::stdout()));
     }
     notify(
         json,
@@ -105,7 +105,7 @@ pub(in crate::cli) fn near(cx: Invocation<'_>, limit: usize, query: Vec<String>)
     if json {
         out_json(&json::Capped::new(near.0, (matched, truncated)))?;
     } else {
-        out!("{}", render::near(&near, render::Target::stdout()));
+        out_table(&render::near(&near, render::Target::stdout()));
     }
     notify(json, notice);
     Ok(ok)

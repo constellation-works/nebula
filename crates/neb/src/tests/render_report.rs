@@ -27,7 +27,14 @@ fn tag_list_counts_right_aligned() {
             count: 150,
         },
     ]);
-    let drawn = tags(&counts, Target::Terminal { colour: false });
+    let drawn = tags(
+        &counts,
+        Target::Terminal {
+            colour: false,
+            width: None,
+        },
+    );
+    let drawn = drawn.to_string();
     let lines: Vec<&str> = drawn.lines().collect();
     assert_eq!(
         lines,

@@ -8,7 +8,7 @@
 )]
 
 use super::failure::{Failure, ReportError, shell_word};
-use crate::output::{self, errln, outln};
+use crate::output::{self, errln, out, outln};
 use crate::render::{self, json};
 use nebula_core::verb::{CommitPolicy, RootWarning, WriteOptions};
 use nebula_core::{
@@ -144,6 +144,13 @@ pub(super) fn print_bare_note() {
         "{}",
         render::notice("No note. Add one saying why it is here, or this is a link that rots.")
     );
+}
+
+/// Write a table to stdout, then name on stderr any column a narrow
+/// terminal left out of it (STD-01 §R37).
+pub(super) fn out_table(table: &render::Drawn) {
+    out!("{table}");
+    notify(false, table.dropped_notice());
 }
 
 /// Write a result's [`render::Notice`] to stderr, unless `--json` leaves it

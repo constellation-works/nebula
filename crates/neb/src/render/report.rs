@@ -1,6 +1,6 @@
 //! The multi-line renderings: one function per report the core returns.
 
-use super::table::{Cell, Column, Table, Target};
+use super::table::{Cell, Column, Drawn, Table, Target};
 use super::{Notice, bold, count, dim, inline_text, paint, prose_text, status_badge, status_cell};
 use crate::output::Role;
 use nebula_core::{
@@ -274,12 +274,16 @@ pub(crate) fn commit_setting_hint(setting: CommitSetting) -> Option<Notice> {
 }
 
 /// Captures waiting to be promoted or dropped, as a table.
-pub(crate) fn inbox(inbox: &Inbox, to: Target) -> String {
-    let mut table = Table::new([Column::left("ID"), Column::left("AT"), Column::left("TEXT")]);
+pub(crate) fn inbox(inbox: &Inbox, to: Target) -> Drawn {
+    let mut table = Table::new([
+        Column::left("ID"),
+        Column::left("AT"),
+        Column::left("TEXT").flexible(),
+    ]);
     for e in &inbox.0 {
         table.row([Cell::bold(&e.id), Cell::muted(&e.at), Cell::plain(&e.text)]);
     }
-    table.render(to)
+    table.draw(to)
 }
 
 /// How many captures wait. `waiting` is how many there are in all, which is
@@ -356,13 +360,13 @@ fn linked(n: &Neighbour) -> Option<String> {
 /// The nodes closest to a query, best first, as a table. `LINKED` is the
 /// edges a node already shares with the one asked about, and `-` for none
 /// or for free text.
-pub(crate) fn near(near: &Near, to: Target) -> String {
+pub(crate) fn near(near: &Near, to: Target) -> Drawn {
     let mut table = Table::new([
         Column::left("BAND"),
         Column::left("STATUS"),
         Column::left("ID"),
-        Column::left("TITLE"),
-        Column::left("LINKED"),
+        Column::left("TITLE").flexible(),
+        Column::left("LINKED").flexible().optional(1),
     ]);
     for n in &near.0 {
         table.row([
@@ -373,7 +377,7 @@ pub(crate) fn near(near: &Near, to: Target) -> String {
             Cell::plain(linked(n).unwrap_or_default()),
         ]);
     }
-    table.render(to)
+    table.draw(to)
 }
 
 /// The notice for `near`: no node shares a word with the query, or `-k`
@@ -440,12 +444,12 @@ pub(crate) fn impact_notice(report: &Impact) -> Option<Notice> {
 }
 
 /// Nodes that need attention, as a table.
-pub(crate) fn open(report: &OpenReport, to: Target) -> String {
-    let mut table = Table::new([Column::left("ID"), Column::left("WHY")]);
+pub(crate) fn open(report: &OpenReport, to: Target) -> Drawn {
+    let mut table = Table::new([Column::left("ID"), Column::left("WHY").flexible()]);
     for item in &report.0 {
         table.row([Cell::bold(&item.id), Cell::plain(&item.why)]);
     }
-    table.render(to)
+    table.draw(to)
 }
 
 /// The notice for `review --short`: nothing needs attention, or `--limit`
@@ -463,12 +467,12 @@ pub(crate) fn open_notice(shown: usize, all: usize) -> Option<Notice> {
 }
 
 /// Every tag with the number of nodes carrying it, as a table.
-pub(crate) fn tags(counts: &TagCounts, to: Target) -> String {
+pub(crate) fn tags(counts: &TagCounts, to: Target) -> Drawn {
     let mut table = Table::new([Column::left("TAG"), Column::right("COUNT")]);
     for t in &counts.0 {
         table.row([Cell::bold(&t.tag), Cell::muted(t.count.to_string())]);
     }
-    table.render(to)
+    table.draw(to)
 }
 
 /// The notice for a corpus with no tags.

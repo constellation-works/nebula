@@ -1,7 +1,9 @@
 //! The `Inbox:` section of `neb --help`: `capture`, `inbox`, `promote`, `drop` and `triage`.
 
 use crate::cli::editor::{body_value, capture_text};
-use crate::cli::emit::{cap, note_close_tags, notify, out_json, report_commit, warn_root};
+use crate::cli::emit::{
+    cap, note_close_tags, notify, out_json, out_table, report_commit, warn_root,
+};
 use crate::cli::{Invocation, Outcome};
 use crate::output::{self, errln, out, outln};
 use crate::render::{self, json};
@@ -81,7 +83,7 @@ pub(in crate::cli) fn inbox(cx: Invocation<'_>, limit: Option<usize>) -> Outcome
     if json {
         out_json(&json::List::new(inbox.0, limit.map(|_| cut)))?;
     } else {
-        out!("{}", render::inbox(&inbox, render::Target::stdout()));
+        out_table(&render::inbox(&inbox, render::Target::stdout()));
     }
     notify(json, Some(notice));
     Ok(ok)
