@@ -2,7 +2,7 @@
 title: Lineage Graph — Decisions
 owner: claude
 created_date: 2026-09-06
-updated_date: 2026-09-26
+updated_date: 2026-11-29
 last_validated: 2026-09-25
 status: Accepted
 feature: lineage-graph
@@ -19,6 +19,10 @@ related_artifacts: []
 
 ## Check isolates unreadable files; graph answers require a complete corpus
 
+**Alternative:** Allow partial results on graph and search surfaces.
+
+**Cost:** One unreadable node prevents those surfaces from answering until repaired.
+
 Under STD-02@2 §R32, `neb check` scans every node file, reports each one it
 cannot read or parse with its path and cause, and checks the remaining nodes.
 It also reports a broken Observatory setting as a finding so node rules still
@@ -31,6 +35,10 @@ contract that a caller could not mistake for a full answer.
 
 ## A DAG, not a tree
 
+**Alternative:** Store a tree with a single parent per node.
+
+**Cost:** Genealogy must support multiple parents and reject cycles.
+
 A rooted tree is the special case of a DAG where every node has exactly one
 parent. Ideas do not behave that way: two observations converge, and a synthesis
 descends from both. That is a diamond, which has no directed cycle and is
@@ -41,6 +49,10 @@ Storing a tree would tempt nested directories or a single `parent` field, and th
 first merge would become a migration.
 
 ## Acyclicity constrains genealogy only
+
+**Alternative:** Apply cycle checks to every relation.
+
+**Cost:** Contradictions are outside genealogy traversal and cycle checks.
 
 An idea cannot be its own ancestor, so genealogy is enforced acyclic and `neb
 link` refuses the edge that would close a loop. `contradicts` is left
@@ -55,6 +67,10 @@ relation outside the cycle check and `trace`.
 
 ## Stage four is an edge, not a stage
 
+**Alternative:** Rewrite or delete nodes as ideas develop.
+
+**Cost:** The corpus retains dead branches and their history.
+
 Refinement creates a new node with a `refines` edge back. Killing flips a status.
 Nodes are never rewritten into something else and never deleted. Dead branches
 are the highest-value content in a corpus like this, because they stop you
@@ -63,11 +79,21 @@ which forbids claim ids from vanishing; nebula applies it to everything.
 
 ## Refuted and abandoned are separate
 
+**Alternative:** Collapse both outcomes into one status.
+
+**Cost:** Readers and writers must distinguish two closing outcomes.
+
 One is wrong, the other is untouched. Collapsing them loses the distinction
 between an idea that failed and an idea you stopped caring about, which are
 completely different signals when you return years later.
 
 ## Domains inside a corpus
+
+**Alternative:** Use optional open tags rather than a required closed category.
+
+**Cost:** Each node needs a domain decision and the closed list needs maintenance.
+
+**Superseded by:** [Tags over domains](#tags-over-domains).
 
 **Reversed 2026-09-12:** one more decision per node; tags do the job and keep
 everything in one place (the exact reasoning is in
@@ -83,6 +109,10 @@ already being decided, and never at capture, which had to stay decision-free.
 
 ## One corpus per trust boundary
 
+**Alternative:** Split each subject into its own corpus.
+
+**Cost:** A lineage crossing an ownership boundary must be represented by a reference, not an edge.
+
 Splitting the corpus itself by subject area was rejected and remains rejected
 in v0.2. Edges cannot cross corpora, the checker would flag any that tried as
 dangling, and `trace` would stop dead at the boundary. The graph is the
@@ -93,6 +123,12 @@ corpora with separate configs, and a lineage that genuinely crosses that line
 is recorded as a reference on the receiving node rather than an edge.
 
 ## References cannot carry a verdict, as it applied to evidence
+
+**Alternative:** Permit verdicts on references with only a warning.
+
+**Cost:** References with verdict keys fail to parse and require migration.
+
+**Superseded by:** [References over evidence](#references-over-evidence).
 
 **Reversed 2026-09-12:** the verdict/strength ladder was precision the corpus
 never earned; a reference with a good note carries the same information (see
@@ -110,6 +146,10 @@ smuggled past.
 
 ## Capture has a five-second budget
 
+**Alternative:** Ask for a parent or refuse multiline text at capture.
+
+**Cost:** Promotion and its decisions are deferred; many captures remain unpromoted.
+
 Capture takes one line, requires no decisions, and works before a corpus exists.
 Text that arrives over several lines is joined onto one rather than refused, since
 a refusal loses the thought at the moment it arrived (see the
@@ -119,6 +159,10 @@ exact moment an idea arrives, and the corpus dies. Promotion is a separate act,
 and most captures should never be promoted.
 
 ## Rust, not Python
+
+**Alternative:** Ship a Python CLI with an interpreter and virtualenv.
+
+**Cost:** The tool must be built as a binary for each supported platform.
 
 The capture path must never fail. A Python CLI depends on an interpreter and a
 virtualenv that break eventually, and the failure mode is that the command used
@@ -130,6 +174,10 @@ reduction a bounded, checkable diff rather than a rewrite.
 
 ## One file per node
 
+**Alternative:** Split references into separate files.
+
+**Cost:** Concurrent appends to one node cannot be conflict-free.
+
 Reverses cleanly if the workload changes. Splitting references into separate
 files would buy conflict-free concurrent appends; writes here are infrequent,
 the corpus is small, and even in session mode there is effectively one writer
@@ -139,10 +187,18 @@ outgrows prose, or a second writer appears.
 
 ## Full scan instead of an index
 
+**Alternative:** Maintain a separate index.
+
+**Cost:** Queries scan the corpus and become slower as it grows.
+
 An index would be a second source of truth able to drift, bought with time that
 is not currently scarce. Revisit when a scan is measurably slow.
 
 ## Graduating requires a falsifier
+
+**Alternative:** Permit graduation without a kill condition.
+
+**Cost:** The graduation transition refused nodes without a falsifier.
 
 **Reversed 2026-09-12:** downstream hand-off happens by the downstream artifact
 referencing the node, not by a status here (see
@@ -160,6 +216,10 @@ not something nebula can enforce by refusing a transition.
 
 ## A module tree, not a flat `src/`
 
+**Alternative:** Keep a flat source directory.
+
+**Cost:** The layout requires directories and boundaries even for a small tool.
+
 The tool was small enough in v0.1 that a flat directory would have worked. It
 was laid out as a tree anyway, because the layering is the part worth keeping
 honest over years: the data layer must never learn about the terminal, and the
@@ -170,6 +230,10 @@ core-library workspace" below for the point it got cashed in, and
 [2_design.md](2_design.md) "Crates" for the layout that resulted.
 
 ## Tags over domains
+
+**Alternative:** Require a centrally declared domain on every node.
+
+**Cost:** Tags are open and optional rather than an exhaustive partition.
 
 A tag costs nothing to add and nothing to be wrong about; a required
 categorical field validated against a config-file list costs a decision on
@@ -185,6 +249,10 @@ that scale.
 
 ## References over evidence
 
+**Alternative:** Retain the verdict and strength ladder.
+
+**Cost:** The schema no longer records a structured verdict or strength.
+
 Evidence's verdict/strength ladder existed to keep rigor honest, but rigor is
 downstream's job, and three coarse strength levels bought false precision
 without buying real calibration: nothing here runs an actual weighing
@@ -198,6 +266,10 @@ procedure over its attachments, which nothing in the current design does or is
 meant to do.
 
 ## Agent-managed machinery, with a session/routine split
+
+**Alternative:** Leave the agent mode implicit.
+
+**Cost:** Agents must establish which mode applies before acting.
 
 v0.1 already had the instinct that curation is work nobody does, so a
 maintenance loop was specified as an Orbit routine that proposes into a review
@@ -213,6 +285,10 @@ verb having to guess whether a human is watching.
 
 ## A core-library workspace
 
+**Alternative:** Have the desktop shell out to `neb --json`.
+
+**Cost:** A crate boundary and typed interfaces must be maintained for all consumers.
+
 The v0.1 module tree already kept `corpus`, `check` and `render` ignorant of
 the layers above them, on the stated theory that a second consumer would
 appear eventually. It appeared: a desktop app now draws the graph and captures
@@ -227,6 +303,12 @@ file-watch-driven graph view is slower and more fragile than linking the
 library it would otherwise be reimplementing.
 
 ## Ids stay strings, checked where they become paths
+
+**Code anchors:** `crates/nebula-core/src/store/nodes.rs::Corpus::node_path`
+
+**Alternative:** Use validated newtypes for ids.
+
+**Cost:** A new path-building function can compile without calling the validation boundary.
 
 This departs from STD-02@2 §R14, a SHOULD: node ids and Observatory record ids
 are `String`, not validated newtypes. The rule's worry is validate-then-use,
@@ -258,6 +340,10 @@ check belongs in the type.
 
 ## Reference allocation checks a fixed counter bound
 
+**Alternative:** Reject out-of-range suffixes when loading nodes.
+
+**Cost:** Load and check do not warn that allocation is exhausted.
+
 Reference IDs remain strings, including operator-authored IDs outside the
 allocator's range. New suffixes use `u64`, not pointer-sized `usize`, so a
 synced corpus has the same allocation limit on every machine. Allocation
@@ -279,6 +365,10 @@ to the node and all its context. Reverses if reference suffixes gain meaning
 beyond allocation or a larger numeric range is needed in real use.
 
 ## The integration suites are split per area, one binary per crate
+
+**Alternative:** Keep each integration suite in one large file.
+
+**Cost:** The suite needs module declarations and a guard for undeclared files.
 
 STD-02@3 §R18 treats about 800 lines as a signal to check for multiple
 responsibilities and split along them. The two integration suites follow it:
@@ -306,6 +396,10 @@ lines without a `// size: <reason>` line in its first five. Both run in
 `make ci-fast` and CI.
 
 ## Unknown fields are refused, never dropped
+
+**Alternative:** Warn and ignore unknown fields.
+
+**Cost:** An unknown key makes the node unreadable until removed or migrated.
 
 STD-02@2 §R16 asks that a removed field be "warned about and ignored (or
 migrated) rather than silently rejected", and that round trips be lossless.
@@ -340,6 +434,12 @@ extra keys, which would call for a separate `*Document` type that carries them.
 
 ## The invariant-table guard stays a Rust test
 
+**Code anchors:** `crates/nebula-core/src/check/tests/mod.rs::published_invariant_tables_match_checker_rules`
+
+**Alternative:** Move the comparison to a shell or docs-lint gate.
+
+**Cost:** A table label edit fails a core test until the published rule matches.
+
 `check/tests/`'s `published_invariant_tables_match_checker_rules` departs from
 STD-02@2 §R21. It reads three documents with `include_str!`: the v0.2 spec,
 the skill's `invariants-rules.md`, and the lineage-graph invariants spec. For each
@@ -360,6 +460,12 @@ Reverses if the tables are generated from the `Rule` enum. The guard then has
 nothing left to compare.
 
 ## Migration commits by writing `config.yaml` last
+
+**Code anchors:** `crates/nebula-core/src/migrate/mod.rs::run_then`
+
+**Alternative:** Apply the migration and ledger update in one transaction.
+
+**Cost:** An interrupted migration recovers forward; it cannot roll back atomically.
 
 A file corpus has no transactions, so this departs from the clause of
 STD-03@2 §R23 that applies each migration in one transaction with its ledger
@@ -389,6 +495,12 @@ corpus moves into a store with transactions.
 
 ## No durable copy of git's output
 
+**Code anchors:** `crates/nebula-core/src/git.rs::run_git`
+
+**Alternative:** Keep a durable log of child output.
+
+**Cost:** Output from a non-reproducible failure can be available only in truncated form.
+
 This departs from the last clause of STD-03@2 §R15: nebula keeps no durable log
 of a child's output. The only children whose output it captures are `git`
 and the hooks git runs.
@@ -407,6 +519,12 @@ captured. Reverses if nebula starts a child whose run cannot be repeated,
 such as one that talks to a network service or a model.
 
 ## The cycle check runs under the write lock
+
+**Code anchors:** `crates/nebula-core/src/ops/node.rs::refuse_cycle`
+
+**Alternative:** Scan outside the lock and compare against a corpus-wide version.
+
+**Cost:** Other writers wait for the scan and may time out.
 
 This departs from STD-03@2 §R1, which forbids holding a lock across a scan of a
 large directory. `link` and `new` read every node (`Corpus::load_all`) to prove
@@ -428,6 +546,10 @@ also when "Full scan instead of an index" above comes due.
 
 ## `review`'s cut notice is part of the document
 
+**Alternative:** Send the cut notice only to stderr.
+
+**Cost:** The full report includes a non-finding line in its markdown.
+
 STD-01@2 §R12 sends pagination hints to stderr. The full `review` report keeps
 its `- _… and K more; raise --limit for more_` line inside the markdown, one
 line per cut section, because that report is a document rather than a list.
@@ -445,6 +567,10 @@ envelope. Reverses if the review stops being written to a file for later
 reading.
 
 ## Reports are not tables
+
+**Alternative:** Render these reports as uniform tables.
+
+**Cost:** Their human-readable output cannot be cut by a consistent column.
 
 STD-01@2 §R14's table layout applies to list-shaped human output: one header
 row, two-space gutters, one line per record (ORB-13193). These verbs are
@@ -469,6 +595,10 @@ Reverses for any of them that turns out to be read as a list, which becomes a
 table.
 
 ## The `--json` contract: every field, one author shape, capped lists say so
+
+**Alternative:** Serialize core types directly with omitted empty fields.
+
+**Cost:** The CLI maintains separate views and capped-list envelopes.
 
 Core's types serialise for two readers that want absence left out: the YAML
 frontmatter, which stores the human's authorship and every empty field by
@@ -505,6 +635,12 @@ contract.
 
 ## An offset-less inbox stamp is local time
 
+**Code anchors:** `crates/nebula-core/src/stamp.rs::rfc3339_stamp`
+
+**Alternative:** Return the legacy text in `at` with a separate normalized field.
+
+**Cost:** A legacy UTC-fallback stamp can be interpreted as local time.
+
 STD-01@2 §R11 requires machine timestamps to be RFC 3339 with an explicit
 offset, and the inbox stamp was not: `2026-09-26T08:11`, to the minute, with
 no offset, and silently in UTC when the local offset could not be read. From
@@ -535,6 +671,10 @@ should pass through as written with a separate field for the reading.
 
 ## A date in `show --at` is the day `log` prints
 
+**Alternative:** Use the end of the day in the reader's timezone.
+
+**Cost:** A commit may be dated on a day that has not yet begun for a distant reader.
+
 `neb show <id> --at <YYYY-MM-DD>` resolves to the last commit that touched
 the node whose own date, the calendar day in the offset the commit was
 recorded with, is on or before the date. That is the date `neb log` prints,
@@ -552,6 +692,12 @@ comes to print dates in the reader's zone, in which case both move together.
 
 ## Owner-only modes are set on Unix only
 
+**Code anchors:** `crates/nebula-core/src/fs.rs::private_open_options`
+
+**Alternative:** Apply owner-only ACLs on Windows.
+
+**Cost:** Windows builds would lack the owner-only protection until ACL support is added.
+
 This departs from STD-05@1 §R8, a MUST, on platforms without Unix modes.
 `nebula_core::fs` creates files `0600` and directories `0700` on Unix and sets
 nothing elsewhere: the standard's Deviations section says Windows meets the
@@ -561,6 +707,12 @@ platform is affected. Reverses if a Windows build is ever supported; the
 helper is the one place an ACL would be set.
 
 ## The editor stays in the terminal's process group, with no deadline
+
+**Code anchors:** `crates/neb/src/cli/editor.rs::edit_body`
+
+**Alternative:** Give the editor a separate process group and a deadline.
+
+**Cost:** A hung editor holds `neb edit` until someone ends it.
 
 This departs from STD-03@2 §R11, which puts every child in a process group of
 its own, and from STD-03@2 §R12 and §R22, which give every wait on a child a
@@ -585,6 +737,10 @@ editor with no person at the terminal, such as for an agent or a routine,
 which would then need a group and a deadline like git.
 
 ## Verb-first grammar with domain verbs
+
+**Alternative:** Use the shared noun-verb grammar and generic verbs.
+
+**Cost:** Users of other constellation CLIs must learn nebula’s domain verbs.
 
 This departs from STD-01@2 §R1 and STD-01@2 §R2. nebula has one resource, the
 node, so it takes §R1's single-resource form, `neb <verb>`, and its verbs are
@@ -613,6 +769,10 @@ becomes `tag`'s own noun.
 
 ## `init --set-root --force` keeps its name, and two gates are not `--confirm`
 
+**Alternative:** Rename the setup flag to `--confirm`.
+
+**Cost:** There is a second confirmation spelling for replacing the machine default.
+
 This departs from STD-01@2 §R5, which makes `--confirm` the one confirmation
 spelling. `init --set-root --force` replaces a machine default that names a
 different corpus (`RootConfigConflict`, "pass --force to replace it"), and is
@@ -638,6 +798,12 @@ which point `--force` is renamed to match, with a hidden alias for one release.
 
 ## The help sections are a hand-written template
 
+**Code anchors:** `crates/neb/src/cli/help.rs::HELP_TEMPLATE`
+
+**Alternative:** Derive the section rows from a single command definition.
+
+**Cost:** Adding a verb requires edits in two places.
+
 This departs from STD-01@2 §R25, which declares each help string in one
 place. `neb --help` groups the verbs by lifecycle stage, and clap's derive has
 no per-subcommand heading, so `HELP_TEMPLATE` in `crates/neb/src/cli/help.rs`
@@ -652,6 +818,12 @@ rows are built at startup from a table of section and command names plus each
 subcommand's `about`.
 
 ## `triage` stops at end of input
+
+**Code anchors:** `crates/neb/src/cli/triage.rs::triage`
+
+**Alternative:** Treat every end of input as an error.
+
+**Cost:** A closed input stream can stop triage after partial progress without an error.
 
 This departs from STD-01@2 §R27, a SHOULD, which treats end of input at a
 prompt as an error. `triage` reads end of input as `q`: every decision already
@@ -671,6 +843,10 @@ later, which would then fail at end of input.
 
 ## Machine settings are read and written under `--root`
 
+**Alternative:** Forbid access to machine settings when `--root` is set.
+
+**Cost:** A root-scoped invocation can read or write state outside the corpus.
+
 This departs from clause (d) of STD-01@2 §R28, which keeps an invocation
 scoped by `--root` from reading or writing state outside that root. Two
 machine settings are used under `--root` by design:
@@ -689,6 +865,12 @@ carries its own Observatory checkout, or if `--root` is ever used to sandbox a
 run, in which case both settings would need an override of their own.
 
 ## Which refusals are usage errors
+
+**Code anchors:** `crates/neb/src/render/error.rs::exit`
+
+**Alternative:** Treat every refusal as a failure or classify solely by its code.
+
+**Cost:** A refusal needs context to distinguish command-line usage from corpus or input state.
 
 STD-01@2 §R20 gives a usage error exit 2 and a failure exit 1. `neb` decides
 which in one place, `exit` in `crates/neb/src/render/error.rs`, from the class
@@ -711,6 +893,10 @@ split into two.
 
 ## Exit classes live in core beside the codes
 
+**Alternative:** Classify each error in the CLI with a wildcard for new variants.
+
+**Cost:** Core carries a classification that surfaces act on.
+
 Which refusals exit 2 is decided per core variant, and that decision has to
 fail the build when a variant is added without one (STD-02@2 §R27, STD-01@2
 §R20). `nebula_core::Error` is `#[non_exhaustive]` (STD-02@2 §R11), and that
@@ -732,6 +918,10 @@ Reverses if `Error` stops being `#[non_exhaustive]`, or a surface needs a
 split the two classes cannot express.
 
 ## An interrupted promotion is finished from a pending-write record
+
+**Alternative:** Report a check finding and ask a person to repair the promotion.
+
+**Cost:** Writes and inbox reads open another file; an unreadable record stops them.
 
 STD-03@2 §R9 asks that recovery of an interrupted multi-step write finish
 before any state is exposed, and decide from recorded facts rather than age.
@@ -767,6 +957,12 @@ ever writes more than two files, or a second verb needs a record; the record
 then becomes a journal of steps rather than one fact per op.
 
 ## The root as spelled, every entry below it judged physically
+
+**Code anchors:** `crates/nebula-core/src/fs.rs::open_regular`
+
+**Alternative:** Canonicalize the root and compare resolved paths against it.
+
+**Cost:** Containment depends on checking each permitted entry and must be revisited for multi-component user paths.
 
 STD-05@1 §R6 asks that path containment be decided on the physical path,
 canonicalized and checked against an allowlist of roots, and never on the
@@ -822,6 +1018,10 @@ the missing names appended, and checked against the root, as §R6 says.
 
 ## Internal module cycles with no declared in-layer order
 
+**Alternative:** Break the cycles and declare an in-layer order.
+
+**Cost:** No gate enforces an in-layer order, so a new module can extend a cycle.
+
 This departs from STD-02@5 §R39, which requires the import graph between
 units to be acyclic at every level — including between the top-level modules
 of a crate — and requires a layer with more than about ten units to declare
@@ -860,6 +1060,10 @@ replaced by that order.
 
 ## `nebula-core` keeps twenty top-level modules in one directory
 
+**Alternative:** Group the modules into subdirectories now.
+
+**Cost:** The top-level directory is harder to scan.
+
 This departs from the directory clause of STD-02@5 §R18, which treats more
 than about twelve sibling modules with no grouping as a signal to check for
 several responsibilities sharing one name. Measured at `dab0c4b`,
@@ -876,6 +1080,10 @@ groups these modules (for example the persistence cluster `store`, `lock`,
 and this decision goes with it.
 
 ## The CLI crate reads the environment and spawns the editor
+
+**Alternative:** Move composition and process spawning out of the CLI crate.
+
+**Cost:** A second surface needing the same resolution would have to copy it until a composition unit is split out.
 
 This departs from the v6 form of STD-02@6 §R7, which keeps composition,
 adapters, process spawning and every read of the environment out of the CLI
@@ -904,3 +1112,13 @@ import them. Scope: the three `neb` files and `AppState::new` only. Reverses
 if a composition unit is ever split out of `neb`, or a second surface needs
 the same resolution: the reads move down with it, and core keeps taking
 values.
+
+## Task References
+
+- ORB-13077 — records the nebula side of an Observatory hand-off.
+- ORB-13152 — exposed an inbox path containment escape.
+- ORB-13190 — moves the short review cut notice and repeats the full notice on stderr; gives piped trace a line per node.
+- ORB-13191 — gives limited JSON review its count and truncation envelope.
+- ORB-13193 — establishes the list table layout.
+- ORB-13209 — identified the `show --at` and `log` date disagreement.
+- ORB-13261 — split the integration suites into area modules.
