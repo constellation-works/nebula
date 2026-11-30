@@ -2,7 +2,7 @@
 title: v0.2 — Reduced model
 owner: claude
 created_date: 2026-09-12
-updated_date: 2026-11-08
+updated_date: 2026-11-29
 last_validated: 2026-11-08
 status: Deprecated
 feature: v0.2
@@ -309,3 +309,15 @@ refused the same way, at the config.
 Full-text indexing, semantic search, or network search; `near` is a word-overlap
 query over existing nodes. Sync beyond git. Evidence weighting in any form.
 Multi-user. Automatic linking without review.
+
+## Task References
+
+- DANI-10297 — appears as an example origin task in the node example.
+- DANI-10345 — part of the archived v0.2 milestone.
+- DANI-10346 — part of the archived v0.2 milestone.
+- DANI-10347 — part of the archived v0.2 milestone.
+- DANI-10348 — part of the archived v0.2 milestone.
+- DANI-10349 — part of the archived v0.2 milestone.
+- DANI-10350 — part of the archived v0.2 milestone.
+- ORB-13050 — moved the Observatory root to machine settings with a legacy fallback.
+- ORB-13077 — established nebula’s hand-off verb.

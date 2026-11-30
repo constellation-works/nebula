@@ -2,7 +2,7 @@
 title: v0.2 — Delivery plan
 owner: claude
 created_date: 2026-09-12
-updated_date: 2026-11-08
+updated_date: 2026-11-29
 last_validated: 2026-11-08
 status: Deprecated
 feature: v0.2
@@ -38,3 +38,12 @@ Definition of done for the milestone: `cargo test --workspace` and clippy clean
 on both CI platforms; `neb check` clean on the migrated corpus; the desktop app
 captures to that corpus and draws it; the skill runs a session-mode triage
 end to end.
+
+## Task References
+
+- DANI-10345 — delivered the schema cut and migration.
+- DANI-10346 — delivered the workspace, core library and graph export.
+- DANI-10347 — rewrote the v0.2 documentation.
+- DANI-10348 — delivered the nebula skill and references.
+- DANI-10349 — delivered the desktop scaffold.
+- DANI-10350 — delivered the desktop graph view.
