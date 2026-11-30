@@ -505,9 +505,12 @@ This departs from the last clause of STD-03@2 §R15: nebula keeps no durable log
 of a child's output. The only children whose output it captures are `git`
 and the hooks git runs.
 Bounding their captured output and marking the cut is the git runner's job
-(`crates/nebula-core/src/git.rs`): it keeps `GIT_OUTPUT_CAP` (1 MiB) of each
-stream, ends a cut message in `… [truncated N bytes]`, refuses to parse cut
-output, and discards the rest rather than keeping it. That is enough here because every git call nebula makes can be repeated by hand to
+(`crates/nebula-core/src/git.rs`, over the kit's `cw-git`): standard output
+is capped at `GIT_OUTPUT_CAP` (1 MiB), past which git is stopped and none of
+its output is parsed, and standard error is kept to its first 64 KiB, a cut
+marked `[stderr truncated]`; the rest is discarded rather than kept. (Before
+ORB-30813 nebula's own runner kept 1 MiB of each stream and ended a cut in
+`… [truncated N bytes]`; 0-chief settled on the kit's cap and marker.) That is enough here because every git call nebula makes can be repeated by hand to
 see the full text. A refused commit leaves the write on disk and staged, so
 `git -C <root> commit` runs the same hooks over the same index. The other
 calls are reads and queries, repeatable as they are.
@@ -717,7 +720,7 @@ helper is the one place an ACL would be set.
 This departs from STD-03@2 §R11, which puts every child in a process group of
 its own, and from STD-03@2 §R12 and §R22, which give every wait on a child a
 deadline ended by SIGTERM, a grace period and SIGKILL of the group. Every git
-child goes through the supervised runner in `crates/nebula-core/src/git.rs`,
+child goes through the runner in `crates/nebula-core/src/git.rs`, over `cw-git`,
 which meets them. The one other child is the `$VISUAL`/`$EDITOR` that
 `neb edit` opens on a node's body (`edit_body` in `crates/neb/src/cli/editor.rs`), and
 it stays in `neb`'s own process group, the terminal's foreground group.

@@ -2,9 +2,11 @@
 //! checks a historical tree out or writes to the repository.
 
 use super::Corpus;
-use super::commit::{git, git_failed, git_ok, inside_work_tree};
+use super::commit::{git, git_text, inside_work_tree};
 use crate::error::{Error, Result};
+use crate::git::{self, GIT_OUTPUT_CAP};
 use crate::model::{self, Doc};
+use cw_git::EntryKind;
 use serde::Serialize;
 
 impl Corpus {
@@ -21,10 +23,9 @@ impl Corpus {
         let path = format!("nodes/{id}.md");
         // The path is the node's identity. Following Git's similarity-based
         // rename/copy detection can cross into a different node's commits.
-        let raw = git_ok(
-            self.git_at(),
-            &["log", "-z", "--format=%H%x00%cs%x00%s", "--", &path],
-        )?;
+        let raw = git_text(self.git_at(), "log", |call| {
+            call.flag("-z").flag("--format=%H%x00%cs%x00%s").path(&path)
+        })?;
         // `-z` adds a trailing NUL per record. Strip only that framing
         // delimiter; empty subjects are meaningful third fields.
         let fields: Vec<&str> = raw.split_terminator('\0').collect();
@@ -79,20 +80,37 @@ impl Corpus {
         // Three different answers, told apart by git's exit status rather
         // than its words: no such commit, no such node in that commit, and
         // git failing (STD-02 §R30).
-        if !self.resolves(&format!("{revision}^{{commit}}"))? {
-            return Err(Error::UnknownRevision {
-                revision: at.to_string(),
-            });
-        }
-        let prefix = git_ok(self.git_at(), &["rev-parse", "--show-prefix"])?;
-        let object = format!("{revision}:{}nodes/{id}.md", prefix.trim());
-        if !self.resolves(&object)? {
+        let repository = git::at(self.git_at());
+        let commit = match repository.commit(&git::rev(&self.root, "rev-parse", &revision)?) {
+            Ok(commit) => commit,
+            Err(cw_git::Error::RevUnknown { .. }) => {
+                return Err(Error::UnknownRevision {
+                    revision: at.to_string(),
+                });
+            }
+            Err(other) => return Err(git::error(&self.root, "rev-parse", other)),
+        };
+        // The tree's paths are from the top of the repository, which is the
+        // corpus root only when the corpus is its own repository.
+        let prefix = git_text(self.git_at(), "rev-parse", |call| {
+            call.flag("--show-prefix")
+        })?;
+        let entry = match repository.entry(&commit, &format!("{}nodes/{id}.md", prefix.trim())) {
+            Ok(Some(entry)) => entry,
+            // Nothing there, or a directory or submodule by the node's
+            // name: no node file at that commit either way.
+            Ok(None) | Err(cw_git::Error::NotFile { .. }) => return Err(absent()),
+            Err(other) => return Err(git::error(&self.root, "rev-parse", other)),
+        };
+        if entry.kind == EntryKind::Submodule {
             return Err(absent());
         }
-        let shown = git_ok(
-            self.git_at(),
-            &["show", "--no-ext-diff", "--format=", &object],
-        )?;
+        let blob = repository
+            .blobs(&[entry.object], GIT_OUTPUT_CAP as u64)
+            .map_err(|e| git::error(&self.root, "show", e))?
+            .pop()
+            .unwrap_or_default();
+        let shown = String::from_utf8_lossy(&blob);
         let doc = model::parse(&shown, &node_path).map_err(|e| match e {
             // Same reporting as a read from disk: an id that came out of a
             // file is a fact about that file.
@@ -113,17 +131,6 @@ impl Corpus {
         Ok(doc)
     }
 
-    /// Whether `object` names something in the corpus's repository:
-    /// `false` when git says it does not, [`Error::Git`] when git failed.
-    fn resolves(&self, object: &str) -> Result<bool> {
-        let out = git(self.git_at(), &["rev-parse", "--verify", "--quiet", object])?;
-        match out.status.code() {
-            Some(0) => Ok(true),
-            Some(1) => Ok(false),
-            _ => Err(git_failed(&self.root, "rev-parse", &out.stderr.text())),
-        }
-    }
-
     /// The newest commit reachable from `HEAD` that touched `path` on or
     /// before `date`, taking each commit's date as [`Self::history`] prints
     /// it: the calendar day in the offset the commit was recorded with.
@@ -138,17 +145,13 @@ impl Corpus {
         if self.has_unborn_head()? {
             return Ok(None);
         }
-        let listed = git_ok(
-            self.git_at(),
-            &[
-                "rev-list",
-                "--no-commit-header",
-                "--format=%H %cs",
-                "HEAD",
-                "--",
-                path,
-            ],
-        )?;
+        let head = git::rev(&self.root, "rev-list", "HEAD")?;
+        let listed = git_text(self.git_at(), "rev-list", |call| {
+            call.flag("--no-commit-header")
+                .flag("--format=%H %cs")
+                .rev(&head)
+                .path(path)
+        })?;
         for line in listed.lines() {
             let Some((hash, day)) = line.split_once(' ') else {
                 return Err(Error::MalformedHistory {
@@ -173,25 +176,25 @@ impl Corpus {
     /// failure is [`Error::Git`] so corrupt repositories stay failures.
     fn has_unborn_head(&self) -> Result<bool> {
         let at = self.git_at();
-        let head = git(at, &["symbolic-ref", "-q", "HEAD"])?;
-        let refname = match head.status.code() {
-            Some(0) => String::from_utf8_lossy(head.stdout_whole(&self.root, "symbolic-ref")?)
-                .trim()
-                .to_string(),
-            Some(1) => return Ok(false),
-            _ => {
-                return Err(git_failed(&self.root, "symbolic-ref", &head.stderr.text()));
-            }
-        };
+        let head = git::rev(&self.root, "symbolic-ref", "HEAD")?;
+        let symbolic = git(at, "symbolic-ref", |call| {
+            call.flag("-q").rev(&head).exits(&[0, 1])
+        })?;
+        if symbolic.code == 1 {
+            return Ok(false);
+        }
+        let refname = String::from_utf8_lossy(&symbolic.stdout).trim().to_string();
         if refname.is_empty() {
-            return Err(git_failed(&self.root, "symbolic-ref", &head.stderr.text()));
+            return Err(git::failed(&self.root, "symbolic-ref", ""));
         }
-        let shown = git(at, &["show-ref", "--verify", "--quiet", &refname])?;
-        match shown.status.code() {
-            Some(0) => Ok(false),
-            Some(1) => Ok(true),
-            _ => Err(git_failed(&self.root, "show-ref", &shown.stderr.text())),
-        }
+        let target = git::rev(&self.root, "show-ref", &refname)?;
+        let shown = git(at, "show-ref", |call| {
+            call.flag("--verify")
+                .flag("--quiet")
+                .rev(&target)
+                .exits(&[0, 1])
+        })?;
+        Ok(shown.code == 1)
     }
 
     fn require_git(&self) -> Result<()> {

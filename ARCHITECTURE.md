@@ -21,7 +21,7 @@ check/  Checks corpus invariants without changing data; imports config, error, f
 config.rs  Defines and reads corpus configuration; imports error, fs, locations, reference.
 error/  Defines typed core errors; imports fs, `lock_holder`, model, reference, settlement.
 fs.rs  Provides durable private filesystem operations; imports error.
-git.rs  Supervises git subprocesses; imports error, fs, locations.
+git.rs  Runs git through the kit's `cw-git`; imports error, fs, locations.
 graph/  Builds and queries the lineage graph; imports error, id, model, reference, stamp, store.
 id.rs  Creates and validates corpus and node identifiers; imports error, stamp.
 locations.rs  Resolves paths from surface-supplied inputs; imports error, fs, git, store.

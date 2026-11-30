@@ -37,13 +37,19 @@ ctor = "0.8"
 # is the thin cross-platform wrapper. Its own dependencies (rustix, windows-sys)
 # already arrive with the desktop's Tauri tree.
 fs4 = "1"
-# `sigaction` for holding INT/TERM/HUP while a git child is live
-# (`nebula-core`'s `git` module); rustix has no safe `sigaction`. Already
+# The cw-kit (https://github.com/constellation-works/satellites): git (cw-git:
+# bounded git calls in their own process group, with a deadline, a
+# SIGTERM-grace-SIGKILL stop, capped output, and INT/TERM/HUP held while one
+# runs, over cw-supervise). nebula's first kit edge. No release is published
+# yet, so the workspace pins one commit of the satellites `agent-main` for
+# every kit crate, as canon does; moving the pin is a change of its own.
+cw-git = { git = "https://github.com/constellation-works/satellites", rev = "7d01b3fc1078cdc02a7b75fc3f2641cfa00d42cb" }
+# `O_NOFOLLOW` and `O_NONBLOCK` for the core filesystem adapter. Already
 # locked, one version, through the desktop's tree.
 libc = "0.2"
-# `killpg`, `waitid(WNOWAIT)` and `poll` for the supervised git runner, as safe
-# wrappers. Already locked, one version, through `fs4`.
-rustix = { version = "1", features = ["process", "event"] }
+# Process-group probes and signals in the tests of `neb` and `nebula-core`.
+# Already locked, one version, through `fs4`.
+rustix = { version = "1", features = ["process"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_yaml_ng = "0.10"

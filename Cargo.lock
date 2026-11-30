@@ -766,6 +766,35 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "52560adf09603e58c9a7ee1fe1dcb95a16927b17c127f0ac02d6e768a0e25bc1"
 
 [[package]]
+name = "cw-base"
+version = "0.1.0"
+source = "git+https://github.com/constellation-works/satellites?rev=7d01b3fc1078cdc02a7b75fc3f2641cfa00d42cb#7d01b3fc1078cdc02a7b75fc3f2641cfa00d42cb"
+dependencies = [
+ "thiserror 2.0.21",
+ "time",
+]
+
+[[package]]
+name = "cw-git"
+version = "0.1.0"
+source = "git+https://github.com/constellation-works/satellites?rev=7d01b3fc1078cdc02a7b75fc3f2641cfa00d42cb#7d01b3fc1078cdc02a7b75fc3f2641cfa00d42cb"
+dependencies = [
+ "cw-base",
+ "cw-supervise",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "cw-supervise"
+version = "0.1.0"
+source = "git+https://github.com/constellation-works/satellites?rev=7d01b3fc1078cdc02a7b75fc3f2641cfa00d42cb#7d01b3fc1078cdc02a7b75fc3f2641cfa00d42cb"
+dependencies = [
+ "libc",
+ "rustix",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "darling"
 version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2486,6 +2515,7 @@ name = "nebula-core"
 version = "0.2.0"
 dependencies = [
  "ctor 0.8.0",
+ "cw-git",
  "fs4",
  "libc",
  "rustix",

@@ -32,7 +32,7 @@ mod lock_holder;
 /// The resolved environment the app would build at startup: this process's,
 /// which `support` isolated before any test thread started.
 fn process_locations() -> nebula_core::Locations {
-    nebula_core::Locations::from_reader(|name| std::env::var_os(name), std::env::current_dir().ok())
+    nebula_core::Locations::from_environment(std::env::vars_os(), std::env::current_dir().ok())
 }
 
 use lock_holder::LockHolder;

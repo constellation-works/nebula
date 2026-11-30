@@ -119,8 +119,7 @@ fn main() -> Result<()> {
     let args = Args::parse(std::env::args().skip(1))?;
     // A surface builds its `Locations` from its own environment, as `neb`
     // does; the corpus root is always the explicit `--out`.
-    let locations =
-        Locations::from_reader(|name| std::env::var_os(name), std::env::current_dir().ok());
+    let locations = Locations::from_environment(std::env::vars_os(), std::env::current_dir().ok());
     generate(&args, &locations)
 }
 

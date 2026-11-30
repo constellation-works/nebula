@@ -359,6 +359,14 @@ habit. This cut keeps what a person actually uses.
 
 ### Changed
 
+- Git runs through the cw-kit's `cw-git` (nebula's first kit dependency, pinned
+  to one satellites commit) in place of nebula's own supervisor and signal
+  forwarding. Deadlines, the commit, history and migration behaviour are
+  unchanged. A git error's stderr is now its first 64 KiB, a cut ending in
+  `[stderr truncated]` rather than `… [truncated N bytes]`, and the grace
+  after SIGTERM ends once git itself has exited. Git is given one
+  `GIT_CEILING_DIRECTORIES` entry, the nearest of yours above the corpus, or
+  `/` when there is none.
 - On a terminal whose width `COLUMNS` gives, a list table fits it
   (STD-01 §R37): fixed columns keep their width, prose columns are cut with a
   single `…`, and `list`'s `TAGS` and `near`'s `LINKED` are left out when

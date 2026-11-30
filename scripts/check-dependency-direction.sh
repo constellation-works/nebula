@@ -7,10 +7,15 @@
 #
 #   1. Crate edges. Every member listed in the root Cargo.toml's
 #      `[workspace] members` needs a policy below. A crate may depend only on
-#      the workspace crates in its allowlist, and never on the external crates
-#      in its banlist. Dev-dependencies are exempt. A member without a policy
-#      fails the check, so a new member forces a decision.
-#   2. Grep bans over non-test Rust sources.
+#      the workspace crates in its allowlist, only on the kit crates (`cw-*`,
+#      from constellation-works/satellites) in its kit allowlist, and never on
+#      the external crates in its banlist. Dev-dependencies are exempt. A
+#      member without a policy fails the check, so a new member forces a
+#      decision.
+#   2. Kit pins. Every kit crate in the root Cargo.toml's
+#      `[workspace.dependencies]` is a git dependency on satellites pinned to
+#      a `rev`, and all of them to the same one.
+#   3. Grep bans over non-test Rust sources.
 #
 # The layering is written down in docs/design/_archived/v0.2/2_architecture.md
 # ("Layering, enforced"); change it and this script in the same commit
@@ -51,12 +56,16 @@ grep_capture() {
 }
 
 # --- 1. crate policies -------------------------------------------------------
-# policy <crate> sets ALLOWED (workspace crates) and BANNED (external crates,
-# shell patterns allowed); it fails for a crate with no policy.
+# policy <crate> sets ALLOWED (workspace crates), KIT (cw-kit crates) and
+# BANNED (external crates, shell patterns allowed); it fails for a crate with
+# no policy.
 policy() {
   case "$1" in
     nebula-core)
       ALLOWED=""
+      # Every git child runs through cw-git (crate::git); it brings
+      # cw-supervise and cw-base, which core does not name itself.
+      KIT="cw-git"
       # Core is pure with respect to presentation: it never parses arguments,
       # draws on a terminal, installs a log subscriber, or knows about the
       # desktop shell or its file watcher. Those belong to the surfaces.
@@ -64,10 +73,12 @@ policy() {
       ;;
     neb)
       ALLOWED="nebula-core"
+      KIT=""
       BANNED=""
       ;;
     nebula-desktop)
       ALLOWED="nebula-core"
+      KIT=""
       BANNED=""
       ;;
     *) return 1 ;;
@@ -270,13 +281,55 @@ for manifest in $members; do
       err "$crate inherits an undeclared workspace dependency ${dep#*:} ($manifest)"
     elif matches "$dep" "$internal"; then
       matches "$dep" "$ALLOWED" || err "$crate must not depend on workspace crate $dep ($manifest)"
+    elif [[ "$dep" == cw-* ]]; then
+      matches "$dep" "$KIT" || err "$crate must not depend on kit crate $dep ($manifest)"
     elif matches "$dep" "$BANNED"; then
       err "$crate must not depend on $dep ($manifest): a surface crate in the core"
     fi
   done <<<"$dependency_list"
 done
 
-# --- 2. grep bans ------------------------------------------------------------
+# --- 2. kit pins -------------------------------------------------------------
+# Each `cw-* = { ... }` line of the root `[workspace.dependencies]`, one per
+# line, as `<name> <git url> <rev>`; a field it lacks is printed as `-`.
+kit_pins() {
+  awk '
+    /^\[/ { in_deps = ($0 ~ /^\[workspace\.dependencies\][[:space:]]*$/); next }
+    in_deps && /^[[:space:]]*cw-[A-Za-z0-9_-]+[[:space:]]*=/ {
+      line = $0
+      name = line; sub(/^[[:space:]]*/, "", name); sub(/[[:space:]]*=.*/, "", name)
+      git = "-"; rev = "-"
+      if (match(line, /git[[:space:]]*=[[:space:]]*"[^"]*"/)) {
+        git = substr(line, RSTART, RLENGTH); sub(/^[^"]*"/, "", git); sub(/"$/, "", git)
+      }
+      if (match(line, /rev[[:space:]]*=[[:space:]]*"[^"]*"/)) {
+        rev = substr(line, RSTART, RLENGTH); sub(/^[^"]*"/, "", rev); sub(/"$/, "", rev)
+      }
+      print name, git, rev
+    }
+  ' Cargo.toml
+}
+
+if pins=$(kit_pins); then
+  kit_rev=""
+  while read -r name url rev; do
+    [[ -n "$name" ]] || continue
+    if [[ "$url" != "https://github.com/constellation-works/satellites" ]]; then
+      err "kit crate $name is not a git dependency on constellation-works/satellites (Cargo.toml)"
+    fi
+    if [[ ! "$rev" =~ ^[0-9a-f]{40}$ ]]; then
+      err "kit crate $name is not pinned to a full satellites commit (Cargo.toml)"
+    elif [[ -z "$kit_rev" ]]; then
+      kit_rev="$rev"
+    elif [[ "$rev" != "$kit_rev" ]]; then
+      err "kit crate $name is pinned to $rev, not $kit_rev like the others (Cargo.toml)"
+    fi
+  done <<<"$pins"
+else
+  err "failed to read the kit pins from Cargo.toml with awk"
+fi
+
+# --- 3. grep bans ------------------------------------------------------------
 # ban <path…> -- <extended-regex> <message>: fail if the pattern appears
 # in a non-test, non-comment line of the Rust sources under the paths.
 ban() {
@@ -308,7 +361,10 @@ ban crates apps/desktop/src-tauri/src -- 'serde\(default *= *"[A-Za-z_:]*(now|no
 
 # Retired paths stay retired (STD-02 §R17). List a path here when you delete a
 # module, a script or a crate.
-for retired in; do
+for retired in \
+  crates/nebula-core/src/git/supervise.rs \
+  crates/nebula-core/src/git/forward.rs \
+  crates/nebula-core/src/tests/git_forward.rs; do
   [[ -e "$retired" ]] && err "retired path exists again: $retired"
 done
 

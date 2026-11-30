@@ -18,9 +18,9 @@
 //! where these types leave out what the corpus files store by omission.)
 //!
 //! One thing reaches past the files: git. Every git child goes through one
-//! supervised runner (`git`), and while one is live the runner holds
-//! SIGINT, SIGTERM and SIGHUP so that stopping nebula stops git first; the
-//! signal is delivered again, with its old disposition, once git is gone.
+//! runner (`git`, over the kit's `cw-git`), and while one is live the runner
+//! holds SIGINT, SIGTERM and SIGHUP so that stopping nebula stops git first;
+//! the signal is delivered again, with its old disposition, once git is gone.
 //!
 //! Module map:
 //!
@@ -143,8 +143,8 @@ pub use graph::{
     TraceNode, Via,
 };
 pub use locations::{
-    ENV_VARS as CORE_ENV_VARS, EnvVar, GIT_CEILING_DIRECTORIES_ENV, HOME_ENV, Locations,
-    NEBULA_READ_ONLY_ENV, NEBULA_ROOT_ENV, ORBIT_RUN_ID_ENV, ORBIT_TASK_ID_ENV, PWD_ENV,
+    ENV_VARS as CORE_ENV_VARS, EnvVar, Environment, GIT_CEILING_DIRECTORIES_ENV, HOME_ENV,
+    Locations, NEBULA_READ_ONLY_ENV, NEBULA_ROOT_ENV, ORBIT_RUN_ID_ENV, ORBIT_TASK_ID_ENV, PWD_ENV,
     WriteIntent, XDG_STATE_HOME_ENV,
 };
 pub use lock::{CorpusLock, LOCK_FILE, LOCK_WAIT};
