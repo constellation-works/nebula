@@ -10,7 +10,6 @@
 #![allow(
     clippy::needless_pass_by_value,
     clippy::similar_names,
-    clippy::too_many_arguments,
     reason = "a handler's parameters are its clap variant's fields, as `run` destructured them"
 )]
 

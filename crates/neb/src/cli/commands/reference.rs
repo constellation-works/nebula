@@ -12,17 +12,28 @@ use nebula_core::{Citation, Corpus, Handoff};
 use std::process::ExitCode;
 
 /// `neb cite`.
-pub(in crate::cli) fn cite(
-    cx: Invocation<'_>,
-    node: String,
-    uri: Option<String>,
-    kind: String,
-    title: Option<String>,
-    note: Option<String>,
-    by: Option<String>,
-    task: Option<String>,
-    run: Option<String>,
-) -> Outcome {
+pub(in crate::cli) struct CiteArgs {
+    pub(in crate::cli) node: String,
+    pub(in crate::cli) uri: Option<String>,
+    pub(in crate::cli) kind: String,
+    pub(in crate::cli) title: Option<String>,
+    pub(in crate::cli) note: Option<String>,
+    pub(in crate::cli) by: Option<String>,
+    pub(in crate::cli) task: Option<String>,
+    pub(in crate::cli) run: Option<String>,
+}
+
+pub(in crate::cli) fn cite(cx: Invocation<'_>, args: CiteArgs) -> Outcome {
+    let CiteArgs {
+        node,
+        uri,
+        kind,
+        title,
+        note,
+        by,
+        task,
+        run,
+    } = args;
     let Invocation {
         locations,
         root,

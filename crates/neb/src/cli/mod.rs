@@ -323,7 +323,19 @@ fn run(cli: Cli, locations: &Locations) -> Outcome {
             run,
             ..
         } => commands::inbox::promote(
-            cx, entry, quiet, title, body, parents, tags, id, by, task, run,
+            cx,
+            commands::inbox::PromoteArgs {
+                entry,
+                quiet,
+                title,
+                body,
+                parents,
+                tags,
+                id,
+                by,
+                task,
+                run,
+            },
         ),
         Command::Drop { entry, .. } => commands::inbox::drop(cx, entry),
         Command::Triage { by, .. } => commands::inbox::triage(cx, by),
@@ -342,17 +354,19 @@ fn run(cli: Cli, locations: &Locations) -> Outcome {
             ..
         } => commands::node::new(
             cx,
-            title,
-            body,
-            parents,
-            reopens,
-            contradicts,
-            kill,
-            tags,
-            id,
-            by,
-            task,
-            run,
+            commands::node::NewArgs {
+                title,
+                body,
+                parents,
+                reopens,
+                contradicts,
+                kill,
+                tags,
+                id,
+                by,
+                task,
+                run,
+            },
         ),
         Command::Edit { node, by, .. } => commands::node::edit(cx, node, by),
         Command::Sharpen {
@@ -398,7 +412,19 @@ fn run(cli: Cli, locations: &Locations) -> Outcome {
             task,
             run,
             ..
-        } => commands::reference::cite(cx, node, uri, kind, title, note, by, task, run),
+        } => commands::reference::cite(
+            cx,
+            commands::reference::CiteArgs {
+                node,
+                uri,
+                kind,
+                title,
+                note,
+                by,
+                task,
+                run,
+            },
+        ),
         Command::Handoff {
             node,
             record,
