@@ -1,4 +1,4 @@
-.PHONY: help build release run dev check test goldens doctest hostile-env-test webview-test types types-check fmt fmt-check release-check standards-check terminal-guard dependency-direction test-modules file-size clippy ci-lint audit tree ci ci-fast install uninstall skill-link clean corpus-check watch desktop-deps desktop-dev desktop desktop-check
+.PHONY: help build release run dev check test goldens doctest hostile-env-test webview-test types types-check fmt fmt-check release-check standards-check terminal-guard dependency-direction test-modules file-size feature-board clippy ci-lint audit tree ci ci-fast install uninstall skill-link clean corpus-check watch desktop-deps desktop-dev desktop desktop-check
 
 # ------------------------------------------------------------
 # Config
@@ -60,6 +60,7 @@ help:
 	@echo "  make terminal-guard Verify only the CLI's output layer names stdout/stderr"
 	@echo "  make dependency-direction Check crate dependency direction (manifests only)"
 	@echo "  make file-size     Verify every .rs file is at most 800 lines or says why"
+	@echo "  make feature-board Regenerate the design feature board"
 	@echo "  make clippy        Lint with clippy (deny warnings)"
 	@echo "  make ci-lint       Run the clippy CI gate"
 	@echo "  make audit         Supply-chain audit (cargo-deny; the desktop's pnpm pin and"
@@ -182,6 +183,10 @@ test-modules:
 # (STD-02 §R18).
 file-size:
 	./scripts/check-file-size.sh
+
+# Regenerate docs/design/FEATURES.md from the entry docs' frontmatter.
+feature-board:
+	python3 scripts/generate-feature-board.py
 
 clippy:
 	$(CARGO) clippy $(LOCKED) --workspace --all-targets --all-features -- -D warnings
