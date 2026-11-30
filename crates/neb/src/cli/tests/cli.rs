@@ -1,10 +1,16 @@
 //! Unit tests for `cli/mod.rs`: [`parse_from`]'s check of a global flag
-//! written before the verb.
+//! written before the verb. This file is also the `cli` test module's
+//! shared helper home, so [`parse_cli`] lives here for its sibling files.
 
-use super::parse_cli;
 use crate::cli::args::{Cli, Command};
 use crate::cli::parse_from;
 use clap::CommandFactory;
+
+/// `neb <args>` through [`parse_from`], a refusal as clap renders it.
+pub(super) fn parse_cli(args: &[&str]) -> Result<Cli, String> {
+    parse_from(std::iter::once("neb").chain(args.iter().copied()))
+        .map_err(|e| e.render().to_string())
+}
 
 /// `graph`'s formats conflict with the global `--json` on either side of
 /// the verb, with the error clap gives when `--json` follows it.
