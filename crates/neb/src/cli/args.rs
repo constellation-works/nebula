@@ -162,9 +162,11 @@ pub(crate) enum Command {
 
     /// Bring a v1 corpus forward to the v2 schema, in place.
     ///
-    /// Idempotent, and refused while the corpus has uncommitted git changes
-    /// so the migration lands as its own commit. Evidence, task links and
-    /// the removed edge kinds become references; nothing is dropped.
+    /// Idempotent: a verified no-op succeeds with uncommitted changes, while
+    /// a rewrite — including current-schema normalization — is refused when
+    /// the corpus has uncommitted git changes so the migration lands as its
+    /// own commit. Evidence, task links and the removed edge kinds become
+    /// references; nothing is dropped.
     Migrate {
         #[command(flatten)]
         commit: CommitArg,

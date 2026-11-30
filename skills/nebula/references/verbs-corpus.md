@@ -14,7 +14,7 @@ Contents:
 |---|---|---|
 | `neb init [PATH]` | create an empty corpus without changing the machine default | `--set-root`, `--force` (requires `--set-root`) |
 | `neb check` | run the rules in [invariants-rules.md](invariants-rules.md); exit non-zero on any error | — |
-| `neb migrate` | v1 → v2 in place; idempotent; refuses on a dirty git tree | — |
+| `neb migrate` | v1 → v2 in place; idempotent; a verified no-op succeeds with uncommitted changes, while a rewrite — including current-schema normalization — refuses on a dirty git tree | — |
 | `neb config observatory-root [DIR]` | read or set where the Observatory checkout is on this machine | `--drop-legacy` |
 | `neb config commit [on\|off]` | read or set whether each write is committed to the corpus's git repository | — |
 
