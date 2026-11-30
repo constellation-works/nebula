@@ -2,7 +2,7 @@
 title: v0.2 — Architecture
 owner: claude
 created_date: 2026-09-12
-updated_date: 2026-11-08
+updated_date: 2026-11-29
 last_validated: 2026-11-08
 status: Deprecated
 feature: v0.2
@@ -335,3 +335,12 @@ in the same commit (STD-02 §R6).
   to drift silently, because nothing runs its shapes against the corpus on CI.
 - Skill over UI widgets: the agent already has the CLI; forms would be a second
   implementation of the same verbs with a worse audit trail.
+
+## Task References
+
+- DANI-10345 — part of the archived v0.2 milestone.
+- DANI-10346 — part of the archived v0.2 milestone.
+- DANI-10347 — part of the archived v0.2 milestone.
+- DANI-10348 — part of the archived v0.2 milestone.
+- DANI-10349 — part of the archived v0.2 milestone.
+- DANI-10350 — part of the archived v0.2 milestone.
