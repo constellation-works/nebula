@@ -20,10 +20,12 @@ overrides:
   "undici@<6.29.1": 6.29.1
   "undici@>=7.0.0 <7.30.1": 7.30.1
   "undici@>=8.0.0 <8.12.2": 8.12.2
-  # GHSA-g3hv-75wg-m249 (CVE-2026-118764, moderate): minimatch denial of
-  # service via globparts amplification, fixed in 11.0.1. Scoped to the
-  # vulnerable range so pre-7 lines keep resolving as dependents expect.
-  "minimatch@>=7.0.0 <11.0.1": 11.0.1
+  # GHSA-g3hv-75wg-m249 (CVE-2026-118764, moderate),
+  # GHSA-cf2h-pxjq-68xw (CVE-2026-140008, high), GHSA-c859-jr93-m5j4 and
+  # GHSA-hqmv-qgp3-jx75: minimatch denial of service and quadratic wildcard
+  # compilation, fixed in 11.0.1, 11.0.7 and 11.0.8. Scoped to affected lines
+  # so pre-7 lines keep resolving as dependents expect.
+  "minimatch@>=7.0.0 <11.0.8": 11.0.8
   # Companion: glob 10 reads minimatch's internal `.set` shape, which the
   # minimatch 10 rewrite removed, so glob 10 silently matches nothing under
   # 11. @wdio/config 9 (wdio spec discovery) only needs
