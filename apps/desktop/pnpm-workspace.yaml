@@ -34,6 +34,11 @@ overrides:
   # GHSA-3g3m-2fjr-6pw4 (moderate): AbortSignal cancellation bypass in glob
   # >=9.0.0 <=14.0.1, fixed in 14.0.2. One range override covers both.
   "glob@>=9.0.0 <14.0.2": 14.0.2
+  # GHSA-ghv9-86vm-4v8m (CVE-2026-137199, critical),
+  # GHSA-m6qr-m48x-3xhh (CVE-2026-137198, high), and
+  # GHSA-w3gc-668g-rf8f (CVE-2026-137197, high): cross-spawn Windows command
+  # and argument injection, fixed in 7.1.0 and 7.1.1 (7.1.2 is latest 7.x).
+  "cross-spawn@>=7.0.0 <7.1.2": 7.1.2
 
 audit:
   ignore:
