@@ -43,11 +43,11 @@ nebula captures half-formed ideas and traces their lineage. It is a Rust CLI
 - Follow the [agent skill's provenance and authorship rules](skills/nebula/SKILL.md#provenance-and-authorship), including its guidance on agent-family names.
 - Set Orbit task dependencies with a follow-up `orbit.task.update`; `orbit.task.add` ignores a `dependencies` field.
 
-<!-- constellation-standards:begin -->
-<!-- Managed by the constellation's operations/scripts/sync-standards.sh; edits inside this block are overwritten. -->
-## Constellation standards
+<!-- canon:begin -->
+<!-- Managed by canon sync; edits inside this block are overwritten. -->
+## Standards from the constellation canon
 
-This repository adopts these constellation standards, vendored read-only in `docs/standards/` (each a directory: `STD-nn.md` holds the rules, `why.md` and `checks.md` the reasons and gates):
+This repository adopts these standards from the `constellation` canon, vendored read-only in `docs/standards/` (each a directory: `STD-nn.md` holds the rules, `why.md` and `checks.md` the reasons and gates):
 
 - `STD-01@6` — [docs/standards/STD-01-cli-surface/STD-01.md](docs/standards/STD-01-cli-surface/STD-01.md): CLI surface — command grammar, inputs and effects, output modes, errors, help, and golden-tested public surfaces
 - `STD-02@11` — [docs/standards/STD-02-rust-architecture-and-errors/STD-02.md](docs/standards/STD-02-rust-architecture-and-errors/STD-02.md): Rust architecture and errors — layering, visibility, typed errors, failure semantics, idiom and naming, logging, and…
@@ -57,6 +57,6 @@ This repository adopts these constellation standards, vendored read-only in `doc
 - `STD-06@5` — [docs/standards/STD-06-design-docs-and-feature-tracking/STD-06.md](docs/standards/STD-06-design-docs-and-feature-tracking/STD-06.md): Design docs and feature tracking — one folder per feature, a delivery stage separate from doc approval, a generated…
 - `STD-11@6` — [docs/standards/STD-11-agent-context/STD-11.md](docs/standards/STD-11-agent-context/STD-11.md): Agent context files — skills and instruction files loaded by an agent harness
 
-Follow them; they are normative. To deviate from a rule, record a decision in `docs/design/<feature>/4_decisions.md` citing `STD-nn@<version> §Rn`; never edit `docs/standards/` (`sh docs/standards/check.sh` enforces this).
+Follow them; they are normative. To deviate from a rule, record a decision in this repository's design docs citing `STD-nn@<version> §Rn` and list it under `[[adopt.deviation]]` in `canon.toml`; never edit `docs/standards/` (`sh docs/standards/check.sh` enforces this).
 Reviewers check every change against the adopted standards and report violations as `STD-nn §Rn` with file:line evidence.
-<!-- constellation-standards:end -->
+<!-- canon:end -->
